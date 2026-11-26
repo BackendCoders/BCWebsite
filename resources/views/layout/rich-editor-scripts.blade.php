@@ -1,18 +1,8 @@
-<!-- Quill 1.3.7 Core Library: Multi-CDN with Synchronous Global Fallbacks -->
-<script src="https://cdn.quilljs.com/1.3.7/quill.min.js"></script>
+<!-- Quill 1.3.7 Core Library: Local Self-Hosted with Global CDN Fallback -->
+<script src="{{ asset('assets/js/quill.min.js') }}"></script>
 <script>
 if (typeof Quill === 'undefined') {
-    document.write('<script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js"><\/script>');
-}
-</script>
-<script>
-if (typeof Quill === 'undefined') {
-    document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.min.js"><\/script>');
-}
-</script>
-<script>
-if (typeof Quill === 'undefined') {
-    document.write('<script src="https://unpkg.com/quill@1.3.7/dist/quill.min.js"><\/script>');
+    document.write('<script src="https://cdn.quilljs.com/1.3.7/quill.min.js"><\/script>');
 }
 </script>
 

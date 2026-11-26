@@ -62,23 +62,44 @@ class OfficeImage extends Model
             return asset('assets/images/office.jpg');
         }
 
-        if (str_starts_with($this->image_path, 'http://') || str_starts_with($this->image_path, 'https://')) {
-            return $this->image_path;
+        $path = trim($this->image_path);
+
+        // If it's already an absolute URL, return as is
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return $path;
         }
 
-        if (str_starts_with($this->image_path, 'assets/')) {
-            return asset($this->image_path);
+        $cleanPath = ltrim($path, '/');
+
+        if (str_starts_with($cleanPath, 'assets/')) {
+            return asset($cleanPath);
         }
 
-        if (str_starts_with($this->image_path, 'storage/')) {
-            return asset($this->image_path);
+        if (str_starts_with($cleanPath, 'storage/')) {
+            return asset($cleanPath);
         }
 
-        if (Storage::disk('public')->exists($this->image_path)) {
-            return Storage::disk('public')->url($this->image_path);
+        // Direct check in public directory
+        if (file_exists(public_path($cleanPath))) {
+            return asset($cleanPath);
         }
 
-        return asset($this->image_path);
+        // Direct check in public/assets/Office/
+        if (file_exists(public_path('assets/Office/' . basename($cleanPath)))) {
+            return asset('assets/Office/' . basename($cleanPath));
+        }
+
+        // Direct check in public/storage/
+        if (file_exists(public_path('storage/' . $cleanPath))) {
+            return asset('storage/' . $cleanPath);
+        }
+
+        // Public storage disk or default storage path
+        if (str_starts_with($cleanPath, 'office_gallery/') || Storage::disk('public')->exists($cleanPath)) {
+            return asset('storage/' . $cleanPath);
+        }
+
+        return asset($cleanPath);
     }
 }
 
