@@ -60,7 +60,7 @@
         @forelse($images as $image)
             <div class="group overflow-hidden rounded-[2rem] border border-slate-200/70 bg-white/85 shadow-xl shadow-slate-200/40 backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:shadow-2xl">
                 <div class="relative h-52 overflow-hidden bg-slate-100">
-                    <img src="{{ $image->image_url }}" alt="{{ $image->alt_text }}" class="h-full w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy">
+                    <img src="{{ $image->image_url }}" alt="{{ $image->alt_text }}" onerror="this.onerror=null; this.src='{{ asset('assets/images/office.jpg') }}';" class="h-full w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy">
                     <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent"></div>
 
                     <div class="absolute top-3 left-3 flex gap-2">

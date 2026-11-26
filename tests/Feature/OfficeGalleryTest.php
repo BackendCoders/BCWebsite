@@ -299,4 +299,46 @@ class OfficeGalleryTest extends TestCase
         $response->assertSessionHas('success');
         $this->assertGreaterThanOrEqual(19, OfficeImage::count());
     }
+
+    public function test_quill_assets_served_with_correct_status_and_mime_types(): void
+    {
+        $cssResponse = $this->get('/assets/css/quill.snow.css');
+        $cssResponse->assertStatus(200);
+        $this->assertStringContainsString('text/css', $cssResponse->headers->get('Content-Type'));
+
+        $jsResponse = $this->get('/assets/js/quill.min.js');
+        $jsResponse->assertStatus(200);
+        $this->assertStringContainsString('javascript', $jsResponse->headers->get('Content-Type'));
+    }
+
+    public function test_office_images_page_does_not_load_quill_assets(): void
+    {
+        $admin = User::factory()->create([
+            'role' => 'admin',
+        ]);
+
+        $response = $this->actingAs($admin)->get('/office-images');
+        $response->assertStatus(200);
+        $response->assertDontSee('assets/css/quill.snow.css');
+        $response->assertDontSee('assets/js/quill.min.js');
+    }
+
+    public function test_storage_image_and_missing_gallery_image_fallback(): void
+    {
+        // 1. Missing standalone hash image returns professional fallback with 200
+        $response = $this->get('/YJyewIv1Dj1lAbGSyhJpGzPh1Zn5RCZ4oczHrhfX.jpg');
+        $response->assertStatus(200);
+        $this->assertStringContainsString('image/', $response->headers->get('Content-Type'));
+
+        // 2. Storage fallback route for missing office gallery image
+        $storageResponse = $this->get('/storage/office_gallery/YJyewIv1Dj1lAbGSyhJpGzPh1Zn5RCZ4oczHrhfX.jpg');
+        $storageResponse->assertStatus(200);
+        $this->assertStringContainsString('image/', $storageResponse->headers->get('Content-Type'));
+
+        // 3. OfficeImage model getImageUrlAttribute fallback for missing file
+        $model = new OfficeImage([
+            'image_path' => 'YJyewIv1Dj1lAbGSyhJpGzPh1Zn5RCZ4oczHrhfX.jpg',
+        ]);
+        $this->assertStringContainsString('assets/images/office.jpg', $model->image_url);
+    }
 }

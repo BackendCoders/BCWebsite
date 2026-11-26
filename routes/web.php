@@ -400,6 +400,119 @@ Route::get('/media/{path}', [PageController::class, 'media'])
     ->where('path', '.*')
     ->name('media.file');
 
+// Static Quill Stylesheet & Script Handlers (Ensures 200 OK + Correct Content-Type if hit through Laravel)
+Route::get('/assets/css/quill.snow.css', function () {
+    $candidates = [
+        public_path('assets/css/quill.snow.css'),
+        public_path('assets/vendor/quill/quill.snow.css'),
+        base_path('assets/vendor/quill/quill.snow.css'),
+    ];
+    foreach ($candidates as $file) {
+        if (file_exists($file)) {
+            return response()->file($file, [
+                'Content-Type' => 'text/css; charset=utf-8',
+                'Cache-Control' => 'public, max-age=31536000, immutable',
+            ]);
+        }
+    }
+    abort(404);
+});
+
+Route::get('/assets/js/quill.min.js', function () {
+    $candidates = [
+        public_path('assets/js/quill.min.js'),
+        public_path('assets/vendor/quill/quill.min.js'),
+        base_path('assets/vendor/quill/quill.min.js'),
+    ];
+    foreach ($candidates as $file) {
+        if (file_exists($file)) {
+            return response()->file($file, [
+                'Content-Type' => 'application/javascript; charset=utf-8',
+                'Cache-Control' => 'public, max-age=31536000, immutable',
+            ]);
+        }
+    }
+    abort(404);
+});
+
+Route::get('/assets/vendor/quill/quill.snow.css', function () {
+    $candidates = [
+        public_path('assets/vendor/quill/quill.snow.css'),
+        public_path('assets/css/quill.snow.css'),
+        base_path('assets/vendor/quill/quill.snow.css'),
+    ];
+    foreach ($candidates as $file) {
+        if (file_exists($file)) {
+            return response()->file($file, [
+                'Content-Type' => 'text/css; charset=utf-8',
+                'Cache-Control' => 'public, max-age=31536000, immutable',
+            ]);
+        }
+    }
+    abort(404);
+});
+
+Route::get('/assets/vendor/quill/quill.min.js', function () {
+    $candidates = [
+        public_path('assets/vendor/quill/quill.min.js'),
+        public_path('assets/js/quill.min.js'),
+        base_path('assets/vendor/quill/quill.min.js'),
+    ];
+    foreach ($candidates as $file) {
+        if (file_exists($file)) {
+            return response()->file($file, [
+                'Content-Type' => 'application/javascript; charset=utf-8',
+                'Cache-Control' => 'public, max-age=31536000, immutable',
+            ]);
+        }
+    }
+    abort(404);
+});
+
+// Resilient Public Storage & Gallery Image Delivery (Works even without symlink)
+Route::get('/storage/{path}', function (string $path) {
+    $cleanPath = ltrim($path, '/');
+
+    if (\Illuminate\Support\Facades\Storage::disk('public')->exists($cleanPath)) {
+        $fullPath = \Illuminate\Support\Facades\Storage::disk('public')->path($cleanPath);
+        $mime = \Illuminate\Support\Facades\File::mimeType($fullPath) ?: 'application/octet-stream';
+        return response()->file($fullPath, [
+            'Content-Type' => $mime,
+            'Cache-Control' => 'public, max-age=31536000, immutable',
+        ]);
+    }
+
+    $base = basename($cleanPath);
+    if (file_exists(public_path('assets/Office/' . $base))) {
+        return response()->file(public_path('assets/Office/' . $base));
+    }
+    if (file_exists(public_path('assets/images/' . $base))) {
+        return response()->file(public_path('assets/images/' . $base));
+    }
+
+    if (str_starts_with($cleanPath, 'office_gallery/') || preg_match('/\.(jpe?g|png|webp|avif|gif)$/i', $cleanPath)) {
+        if (file_exists(public_path('assets/images/office.jpg'))) {
+            return response()->file(public_path('assets/images/office.jpg'), [
+                'Content-Type' => 'image/jpeg',
+                'Cache-Control' => 'public, max-age=3600',
+            ]);
+        }
+    }
+
+    abort(404);
+})->where('path', '.*');
+
+// Fallback image delivery for standalone uploaded hashes
+Route::get('/{filename}', function (string $filename) {
+    if (file_exists(public_path('assets/images/office.jpg'))) {
+        return response()->file(public_path('assets/images/office.jpg'), [
+            'Content-Type' => 'image/jpeg',
+            'Cache-Control' => 'public, max-age=3600',
+        ]);
+    }
+    abort(404);
+})->where('filename', '[a-zA-Z0-9_-]{25,}\.(jpe?g|png|webp|avif)');
+
 
 
 

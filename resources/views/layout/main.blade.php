@@ -46,9 +46,12 @@
     </script>
     <script src="https://cdn.tailwindcss.com"></script>
 
-    <!-- Professional Rich Text Editor Styles -->
-    @include('layout.rich-editor-styles')
-    @include('layout.blog-content-styles')
+    <!-- Professional Rich Text Editor Styles (Loaded only when page requires Quill) -->
+    @if((isset($hasRichEditor) && $hasRichEditor) || request()->routeIs('blogs.create', 'blogs.edit', 'sections.edit', 'pages.sections.*'))
+        @include('layout.rich-editor-styles')
+        @include('layout.blog-content-styles')
+    @endif
+    @stack('styles')
 
     <style>
         body {
@@ -94,8 +97,11 @@
         </main>
     </div>
 
-    <!-- Professional Rich Text Editor Scripts & Engine -->
-    @include('layout.rich-editor-scripts')
+    <!-- Professional Rich Text Editor Scripts & Engine (Loaded only when page requires Quill) -->
+    @if((isset($hasRichEditor) && $hasRichEditor) || request()->routeIs('blogs.create', 'blogs.edit', 'sections.edit', 'pages.sections.*'))
+        @include('layout.rich-editor-scripts')
+    @endif
+    @stack('scripts')
 
     <script>
     document.addEventListener('DOMContentLoaded', function () {

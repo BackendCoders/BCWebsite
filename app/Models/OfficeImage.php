@@ -95,11 +95,12 @@ class OfficeImage extends Model
         }
 
         // Public storage disk or default storage path
-        if (str_starts_with($cleanPath, 'office_gallery/') || Storage::disk('public')->exists($cleanPath)) {
+        if (Storage::disk('public')->exists($cleanPath) || Storage::disk('public')->exists('office_gallery/' . basename($cleanPath))) {
             return asset('storage/' . $cleanPath);
         }
 
-        return asset($cleanPath);
+        // If file exists nowhere on disk, return professional fallback image
+        return asset('assets/images/office.jpg');
     }
 }
 
