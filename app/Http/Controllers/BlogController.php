@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Services\BlogContentFormatter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
 
@@ -28,30 +29,44 @@ class BlogController extends Controller
 
     public function store(Request $request)
     {
-        $request->merge([
-            'table_of_contents' => $this->normalizeTableOfContents($request->input('table_of_contents', [])),
-            'faqs' => $this->normalizeFaqs($request->input('faqs', [])),
-        ]);
+        try {
+            $metaKeywords = $request->input('meta_keywords');
+            $request->merge([
+                'table_of_contents' => $this->normalizeTableOfContents($request->input('table_of_contents', [])),
+                'faqs' => $this->normalizeFaqs($request->input('faqs', [])),
+                'meta_keywords' => filled($metaKeywords) ? Str::limit(trim((string) $metaKeywords), 250, '') : null,
+            ]);
 
-        $data = $this->validateBlog($request);
-        $data['category_id'] = $this->normalizeCategoryId($data['category_id'] ?? null);
-        $data['slug'] = $this->resolveUniqueSlug($data['slug'] ?? '', $data['title']);
-        $data['is_published'] = $request->boolean('is_published');
-        $data['is_featured'] = $request->boolean('is_featured');
-        $data['published_at'] = $data['is_published'] ? now() : null;
-        $formattedContent = app(BlogContentFormatter::class)->format($data['content'] ?? '', $data['title'] ?? '', $data['meta_keywords'] ?? null);
-        $data['content'] = $formattedContent['content'];
-        if (empty($data['table_of_contents'])) {
-            $data['table_of_contents'] = $formattedContent['table_of_contents'];
+            $data = $this->validateBlog($request);
+            $data['category_id'] = $this->normalizeCategoryId($data['category_id'] ?? null);
+            $data['slug'] = $this->resolveUniqueSlug($data['slug'] ?? '', $data['title']);
+            $data['is_published'] = $request->boolean('is_published');
+            $data['is_featured'] = $request->boolean('is_featured');
+            $data['published_at'] = $data['is_published'] ? now() : null;
+
+            if (! empty($data['meta_keywords'])) {
+                $data['meta_keywords'] = Str::limit($data['meta_keywords'], 250, '');
+            }
+
+            $formattedContent = app(BlogContentFormatter::class)->format($data['content'] ?? '', $data['title'] ?? '', $data['meta_keywords'] ?? null);
+            $data['content'] = $formattedContent['content'];
+            if (empty($data['table_of_contents'])) {
+                $data['table_of_contents'] = $formattedContent['table_of_contents'];
+            }
+            if (empty($data['faqs'])) {
+                $data['faqs'] = $formattedContent['faqs'];
+            }
+            $data['image'] = $this->storeImage($request);
+
+            Blog::create($data);
+
+            return redirect()->route('blogs.index')->with('success', 'Blog created successfully');
+        } catch (\Illuminate\Validation\ValidationException $ve) {
+            throw $ve;
+        } catch (\Throwable $e) {
+            Log::error('Blog store failed: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            return back()->withInput()->withErrors(['error' => 'Failed to save blog in database: ' . $e->getMessage()]);
         }
-        if (empty($data['faqs'])) {
-            $data['faqs'] = $formattedContent['faqs'];
-        }
-        $data['image'] = $this->storeImage($request);
-
-        Blog::create($data);
-
-        return redirect()->route('blogs.index')->with('success', 'Blog created successfully');
     }
 
     public function edit(Blog $blog)
@@ -88,30 +103,44 @@ class BlogController extends Controller
 
     public function update(Request $request, Blog $blog)
     {
-        $request->merge([
-            'table_of_contents' => $this->normalizeTableOfContents($request->input('table_of_contents', [])),
-            'faqs' => $this->normalizeFaqs($request->input('faqs', [])),
-        ]);
+        try {
+            $metaKeywords = $request->input('meta_keywords');
+            $request->merge([
+                'table_of_contents' => $this->normalizeTableOfContents($request->input('table_of_contents', [])),
+                'faqs' => $this->normalizeFaqs($request->input('faqs', [])),
+                'meta_keywords' => filled($metaKeywords) ? Str::limit(trim((string) $metaKeywords), 250, '') : null,
+            ]);
 
-        $data = $this->validateBlog($request);
-        $data['category_id'] = $this->normalizeCategoryId($data['category_id'] ?? null);
-        $data['slug'] = $this->resolveUniqueSlug($data['slug'] ?? '', $data['title'], $blog->id);
-        $data['is_published'] = $request->boolean('is_published');
-        $data['is_featured'] = $request->boolean('is_featured');
-        $data['published_at'] = $data['is_published'] ? ($blog->published_at ?? now()) : null;
-        $formattedContent = app(BlogContentFormatter::class)->format($data['content'] ?? '', $data['title'] ?? '', $data['meta_keywords'] ?? null);
-        $data['content'] = $formattedContent['content'];
-        if (empty($data['table_of_contents'])) {
-            $data['table_of_contents'] = $formattedContent['table_of_contents'];
+            $data = $this->validateBlog($request);
+            $data['category_id'] = $this->normalizeCategoryId($data['category_id'] ?? null);
+            $data['slug'] = $this->resolveUniqueSlug($data['slug'] ?? '', $data['title'], $blog->id);
+            $data['is_published'] = $request->boolean('is_published');
+            $data['is_featured'] = $request->boolean('is_featured');
+            $data['published_at'] = $data['is_published'] ? ($blog->published_at ?? now()) : null;
+
+            if (! empty($data['meta_keywords'])) {
+                $data['meta_keywords'] = Str::limit($data['meta_keywords'], 250, '');
+            }
+
+            $formattedContent = app(BlogContentFormatter::class)->format($data['content'] ?? '', $data['title'] ?? '', $data['meta_keywords'] ?? null);
+            $data['content'] = $formattedContent['content'];
+            if (empty($data['table_of_contents'])) {
+                $data['table_of_contents'] = $formattedContent['table_of_contents'];
+            }
+            if (empty($data['faqs'])) {
+                $data['faqs'] = $formattedContent['faqs'];
+            }
+            $data['image'] = $this->updateImage($request, $blog);
+
+            $blog->update($data);
+
+            return redirect()->route('blogs.index')->with('success', 'Blog updated successfully');
+        } catch (\Illuminate\Validation\ValidationException $ve) {
+            throw $ve;
+        } catch (\Throwable $e) {
+            Log::error('Blog update failed: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            return back()->withInput()->withErrors(['error' => 'Failed to update blog in database: ' . $e->getMessage()]);
         }
-        if (empty($data['faqs'])) {
-            $data['faqs'] = $formattedContent['faqs'];
-        }
-        $data['image'] = $this->updateImage($request, $blog);
-
-        $blog->update($data);
-
-        return redirect()->route('blogs.index')->with('success', 'Blog updated successfully');
     }
 
     public function destroy(Blog $blog)
@@ -136,48 +165,34 @@ class BlogController extends Controller
 
    
     private function validateBlog(Request $request): array
-{
-return $request->validate([
-
-    'category_id' => ['nullable', 'integer', 'exists:categories,id'],
-    'title' => [ 'required', 'string','max:255' ],
-    'slug' => ['nullable', 'string', 'max:255'],
-
-    'excerpt' => ['nullable', 'string' ],
-
-    'content' => [  'nullable','string' ],
-
-    'image' => [ 'nullable', 'image','mimes:jpg,jpeg,png,webp,avif', 'max:4096' ],
-
-    'meta_title' => ['nullable','string','max:255' ],
-
-    'meta_description' => [ 'nullable', 'string' ],
-
-    'meta_keywords' => ['nullable','string'],
-
-    'table_of_contents' => ['nullable', 'array'],
-
-    'table_of_contents.*.title' => ['nullable', 'string', 'max:255'],
-
-    'table_of_contents.*.anchor' => ['nullable', 'string', 'max:255'],
-
-    'faqs' => ['nullable','array' ],
-
-    'faqs.*.question' => [ 'nullable', 'string', 'max:500' ],
-
-    'faqs.*.answer' => [ 'nullable','string' ],
-
-    'is_featured' => [ 'nullable', 'boolean' ],
-
-    'is_published' => [ 'nullable','boolean' ],
-
-]);
-
-
-}
-
-    private function normalizeTableOfContents(array $tableOfContents): array
     {
+        return $request->validate([
+            'category_id' => ['nullable', 'integer', 'exists:categories,id'],
+            'title' => ['required', 'string', 'max:255'],
+            'slug' => ['nullable', 'string', 'max:255'],
+            'excerpt' => ['nullable', 'string'],
+            'content' => ['nullable', 'string'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,avif,gif,svg', 'max:10240'],
+            'meta_title' => ['nullable', 'string', 'max:255'],
+            'meta_description' => ['nullable', 'string'],
+            'meta_keywords' => ['nullable', 'string', 'max:255'],
+            'table_of_contents' => ['nullable', 'array'],
+            'table_of_contents.*.title' => ['nullable', 'string', 'max:255'],
+            'table_of_contents.*.anchor' => ['nullable', 'string', 'max:255'],
+            'faqs' => ['nullable', 'array'],
+            'faqs.*.question' => ['nullable', 'string', 'max:500'],
+            'faqs.*.answer' => ['nullable', 'string'],
+            'is_featured' => ['nullable', 'boolean'],
+            'is_published' => ['nullable', 'boolean'],
+        ]);
+    }
+
+    private function normalizeTableOfContents(mixed $tableOfContents): array
+    {
+        if (! is_array($tableOfContents)) {
+            return [];
+        }
+
         return collect($tableOfContents)
             ->map(function ($item, $index) {
                 $title = trim((string) data_get($item, 'title', is_string($item) ? $item : ''));
@@ -197,8 +212,12 @@ return $request->validate([
             ->all();
     }
 
-private function normalizeFaqs(array $faqs): array
+    private function normalizeFaqs(mixed $faqs): array
     {
+        if (! is_array($faqs)) {
+            return [];
+        }
+
         return collect($faqs)
             ->map(function ($faq) {
                 $question = trim((string) data_get($faq, 'question', ''));
@@ -222,15 +241,26 @@ private function normalizeFaqs(array $faqs): array
             ->all();
     }
 
-   
-   
     private function storeImage(Request $request): ?string
     {
         if (! $request->hasFile('image')) {
             return null;
         }
 
-        return $request->file('image')->store('blogs', 'public');
+        try {
+            return $request->file('image')->store('blogs', 'public');
+        } catch (\Throwable $e) {
+            Log::warning('Public storage storeImage failed, falling back to public/assets/images/blog: ' . $e->getMessage());
+            $file = $request->file('image');
+            $filename = 'featured_' . time() . '_' . Str::random(10) . '.' . ($file->getClientOriginalExtension() ?: 'webp');
+            $dir = public_path('assets/images/blog');
+            if (! is_dir($dir)) {
+                @mkdir($dir, 0755, true);
+            }
+            $file->move($dir, $filename);
+
+            return 'assets/images/blog/' . $filename;
+        }
     }
 
     private function updateImage(Request $request, Blog $blog): ?string
@@ -238,7 +268,20 @@ private function normalizeFaqs(array $faqs): array
         if ($request->hasFile('image')) {
             $this->deleteImage($blog->image);
 
-            return $request->file('image')->store('blogs', 'public');
+            try {
+                return $request->file('image')->store('blogs', 'public');
+            } catch (\Throwable $e) {
+                Log::warning('Public storage updateImage failed, falling back to public/assets/images/blog: ' . $e->getMessage());
+                $file = $request->file('image');
+                $filename = 'featured_' . time() . '_' . Str::random(10) . '.' . ($file->getClientOriginalExtension() ?: 'webp');
+                $dir = public_path('assets/images/blog');
+                if (! is_dir($dir)) {
+                    @mkdir($dir, 0755, true);
+                }
+                $file->move($dir, $filename);
+
+                return 'assets/images/blog/' . $filename;
+            }
         }
 
         return $blog->image;
@@ -246,8 +289,14 @@ private function normalizeFaqs(array $faqs): array
 
     private function deleteImage(?string $path): void
     {
-        if ($path && Storage::disk('public')->exists($path)) {
+        if (! $path) {
+            return;
+        }
+
+        if (Storage::disk('public')->exists($path)) {
             Storage::disk('public')->delete($path);
+        } elseif (file_exists(public_path($path))) {
+            @unlink(public_path($path));
         }
     }
 
@@ -298,22 +347,46 @@ private function normalizeFaqs(array $faqs): array
 
     public function uploadEditorImage(Request $request)
     {
-        $request->validate([
-            'image' => 'required|image|mimes:jpeg,png,jpg,gif,webp,svg|max:10240',
-        ]);
+        try {
+            $request->validate([
+                'image' => 'required|image|mimes:jpeg,png,jpg,gif,webp,svg,avif|max:10240',
+            ]);
 
-        $file = $request->file('image');
-        $extension = $file->getClientOriginalExtension() ?: 'webp';
-        $filename = 'editor_' . time() . '_' . Str::random(10) . '.' . $extension;
+            $file = $request->file('image');
+            $extension = $file->getClientOriginalExtension() ?: 'webp';
+            $filename = 'editor_' . time() . '_' . Str::random(10) . '.' . $extension;
 
-        $path = $file->storeAs('blogs', $filename, 'public');
-        $url = route('blogs.image', ['path' => $path]);
+            try {
+                $path = $file->storeAs('blogs', $filename, 'public');
+                $url = route('blogs.image', ['path' => $path]);
+            } catch (\Throwable $e) {
+                Log::warning('Public storage storeAs failed, falling back to public/assets/images/blog: ' . $e->getMessage());
+                $dir = public_path('assets/images/blog');
+                if (! is_dir($dir)) {
+                    @mkdir($dir, 0755, true);
+                }
+                $file->move($dir, $filename);
+                $path = 'assets/images/blog/' . $filename;
+                $url = asset($path);
+            }
 
-        return response()->json([
-            'success' => true,
-            'url' => $url,
-            'path' => $path,
-            'filename' => $filename,
-        ]);
+            return response()->json([
+                'success' => true,
+                'url' => $url,
+                'path' => $path,
+                'filename' => $filename,
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $ve) {
+            return response()->json([
+                'success' => false,
+                'message' => $ve->validator->errors()->first('image') ?: 'Invalid image file.',
+            ], 422);
+        } catch (\Throwable $e) {
+            Log::error('Upload editor image error: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Image upload failed: ' . $e->getMessage(),
+            ], 500);
+        }
     }
 }

@@ -32,8 +32,16 @@
     </div>
 
     @if ($errors->any())
-        <div class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-rose-700 shadow-sm">
-            <p class="font-semibold">Please fix the highlighted errors before saving.</p>
+        <div class="rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-rose-700 shadow-sm space-y-2">
+            <div class="flex items-center gap-2 font-bold text-base">
+                <svg class="w-5 h-5 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <span>Please fix the following before saving:</span>
+            </div>
+            <ul class="list-disc list-inside text-sm space-y-1 font-medium pl-1">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
         </div>
     @endif
 

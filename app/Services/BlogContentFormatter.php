@@ -117,13 +117,21 @@ class BlogContentFormatter
                     }
                     $imageData = base64_decode($matches[2]);
                     if ($imageData !== false) {
-                        $directory = public_path('assets/images/blog');
-                        if (! is_dir($directory)) {
-                            mkdir($directory, 0755, true);
+                        try {
+                            $directory = public_path('assets/images/blog');
+                            if (! is_dir($directory)) {
+                                @mkdir($directory, 0755, true);
+                            }
+                            $filename = 'editor-' . Str::slug(Str::limit($title, 25, '')) . '-' . time() . '-' . Str::random(5) . '.' . $extension;
+                            $saved = @file_put_contents($directory . '/' . $filename, $imageData);
+                            if ($saved !== false) {
+                                $img->setAttribute('src', asset('assets/images/blog/' . $filename));
+                            } elseif (\Illuminate\Support\Facades\Storage::disk('public')->put('blogs/' . $filename, $imageData)) {
+                                $img->setAttribute('src', route('blogs.image', ['path' => 'blogs/' . $filename]));
+                            }
+                        } catch (\Throwable $e) {
+                            \Illuminate\Support\Facades\Log::warning('Base64 image conversion error: ' . $e->getMessage());
                         }
-                        $filename = 'editor-' . Str::slug(Str::limit($title, 25, '')) . '-' . time() . '-' . Str::random(5) . '.' . $extension;
-                        file_put_contents($directory . '/' . $filename, $imageData);
-                        $img->setAttribute('src', asset('assets/images/blog/' . $filename));
                     }
                 }
             }

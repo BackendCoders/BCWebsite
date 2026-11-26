@@ -1,8 +1,8 @@
-<!-- Quill 1.3.7 Core Library: Multi-CDN with Synchronous Local & Global Fallbacks -->
-<script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js"></script>
+<!-- Quill 1.3.7 Core Library: Multi-CDN with Synchronous Global Fallbacks -->
+<script src="https://cdn.quilljs.com/1.3.7/quill.min.js"></script>
 <script>
 if (typeof Quill === 'undefined') {
-    document.write('<script src="{{ asset('assets/vendor/quill/quill.min.js') }}"><\/script>');
+    document.write('<script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js"><\/script>');
 }
 </script>
 <script>

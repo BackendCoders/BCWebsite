@@ -1,6 +1,7 @@
-<!-- Quill 1.3.7 Stylesheet (CDN with Local Vendor Fallback) -->
+<!-- Quill 1.3.7 Stylesheet (CDN with Multi-Provider Whitelisted Fallbacks) -->
+<link rel="stylesheet" href="https://cdn.quilljs.com/1.3.7/quill.snow.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css">
-<link rel="stylesheet" href="{{ asset('assets/vendor/quill/quill.snow.css') }}">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.snow.min.css">
 
 <!-- Professional High-Contrast White Theme Stylesheet -->
 <style>
