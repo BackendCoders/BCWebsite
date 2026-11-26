@@ -89,14 +89,17 @@ class OfficeImage extends Model
             return asset('assets/Office/' . basename($cleanPath));
         }
 
-        // Direct check in public/storage/
+        // Direct check in public/storage/ (valid symlink or physical directory)
         if (file_exists(public_path('storage/' . $cleanPath))) {
             return asset('storage/' . $cleanPath);
         }
 
-        // Public storage disk or default storage path
-        if (Storage::disk('public')->exists($cleanPath) || Storage::disk('public')->exists('office_gallery/' . basename($cleanPath))) {
-            return asset('storage/' . $cleanPath);
+        // Public storage disk without working symlink -> serve securely via office-images.file route
+        if (Storage::disk('public')->exists($cleanPath)) {
+            return route('office-images.file', ['path' => $cleanPath]);
+        }
+        if (Storage::disk('public')->exists('office_gallery/' . basename($cleanPath))) {
+            return route('office-images.file', ['path' => 'office_gallery/' . basename($cleanPath)]);
         }
 
         // If file exists nowhere on disk, return professional fallback image

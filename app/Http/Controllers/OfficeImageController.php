@@ -7,6 +7,7 @@ use Database\Seeders\OfficeImageSeeder;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -277,23 +278,68 @@ class OfficeImageController extends Controller
         }
     }
 
+    public function serveFile(string $path)
+    {
+        $cleanPath = ltrim($path, '/');
+
+        // 1. Check in storage/app/public/
+        if (Storage::disk('public')->exists($cleanPath)) {
+            $fullPath = Storage::disk('public')->path($cleanPath);
+            $mime = File::mimeType($fullPath) ?: 'image/jpeg';
+            return response()->file($fullPath, [
+                'Content-Type' => $mime,
+                'Cache-Control' => 'public, max-age=31536000, immutable',
+            ]);
+        }
+
+        // 2. Check in public/assets/Office/
+        $base = basename($cleanPath);
+        if (file_exists(public_path('assets/Office/' . $base))) {
+            return response()->file(public_path('assets/Office/' . $base));
+        }
+
+        // 3. Check in public/assets/images/
+        if (file_exists(public_path('assets/images/' . $base))) {
+            return response()->file(public_path('assets/images/' . $base));
+        }
+
+        // 4. Professional fallback image
+        if (file_exists(public_path('assets/images/office.jpg'))) {
+            return response()->file(public_path('assets/images/office.jpg'), [
+                'Content-Type' => 'image/jpeg',
+                'Cache-Control' => 'public, max-age=3600',
+            ]);
+        }
+
+        abort(404);
+    }
+
     protected function storeUploadedFile($file): string
     {
-        try {
-            return $file->store('office_gallery', 'public');
-        } catch (\Throwable $storageError) {
-            Log::warning('Public storage disk store failed for office image, using direct public fallback: ' . $storageError->getMessage());
+        $extension = $file->getClientOriginalExtension() ?: 'webp';
+        $filename = 'office_' . time() . '_' . Str::random(10) . '.' . $extension;
 
-            $extension = $file->getClientOriginalExtension() ?: 'webp';
-            $filename = 'office_' . time() . '_' . Str::random(10) . '.' . $extension;
-            $dir = public_path('assets/Office');
-            if (! is_dir($dir)) {
-                @mkdir($dir, 0755, true);
-            }
-            $file->move($dir, $filename);
-
-            return 'assets/Office/' . $filename;
+        // 1. Save directly into public/assets/Office/ (always accessible on Hostinger without symlinks)
+        $publicDir = public_path('assets/Office');
+        if (! is_dir($publicDir)) {
+            @mkdir($publicDir, 0755, true);
         }
+
+        try {
+            // Also store to storage disk
+            $file->storeAs('office_gallery', $filename, 'public');
+            $storageFull = storage_path('app/public/office_gallery/' . $filename);
+            if (file_exists($storageFull)) {
+                @copy($storageFull, $publicDir . DIRECTORY_SEPARATOR . $filename);
+            } else {
+                $file->move($publicDir, $filename);
+            }
+        } catch (\Throwable $storageError) {
+            Log::warning('Storage disk put failed, saving directly to public/assets/Office: ' . $storageError->getMessage());
+            $file->move($publicDir, $filename);
+        }
+
+        return 'assets/Office/' . $filename;
     }
 
     private function deleteStoredFile(?string $path): void

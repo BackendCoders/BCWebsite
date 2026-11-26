@@ -41,6 +41,9 @@ RewriteRule ^ /%1 [R=301,L]
 # static sitemap.xml file may still exist in the document root.
 RewriteRule ^sitemap\.xml$ public/index.php [L]
 
+# Route all /storage/ requests into public/index.php so Laravel handles missing symlinks and disk files
+RewriteRule ^storage/(.*)$ public/index.php [L]
+
 # 7. Rewrite all requests into the public folder
 RewriteCond %{REQUEST_URI} !^/public/
 RewriteCond %{REQUEST_FILENAME} !-d

@@ -396,6 +396,10 @@ Route::get('/blog-images/{path}', [BlogController::class, 'image'])
     ->where('path', '.*')
     ->name('blogs.image');
 
+Route::get('/office-media/{path}', [OfficeImageController::class, 'serveFile'])
+    ->where('path', '.*')
+    ->name('office-images.file');
+
 Route::get('/media/{path}', [PageController::class, 'media'])
     ->where('path', '.*')
     ->name('media.file');
