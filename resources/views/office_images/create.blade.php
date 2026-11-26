@@ -12,6 +12,12 @@
         </div>
     </div>
 
+    @if(session('error'))
+        <div class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-rose-700 text-sm">
+            {{ session('error') }}
+        </div>
+    @endif
+
     @if(isset($errors) && $errors->any())
         <div class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-rose-700 text-sm">
             <ul class="list-disc pl-5 space-y-1">
@@ -63,12 +69,13 @@
             </svg>
             <div class="mt-3 flex justify-center text-sm text-slate-600">
                 <label for="image_file" class="relative cursor-pointer rounded-md font-semibold text-[#FD5528] hover:underline focus-within:outline-none">
-                    <span>Upload multiple images</span>
-                    <input id="image_file" name="images[]" type="file" multiple accept="image/jpeg,image/png,image/webp" class="sr-only">
+                    <span>Choose photos to upload</span>
+                    <input id="image_file" name="images[]" type="file" multiple accept="image/jpeg,image/png,image/webp,image/avif,image/gif" class="sr-only" onchange="const p = document.getElementById('file-chosen-preview'); if (this.files.length) { p.textContent = this.files.length + ' file(s) selected: ' + Array.from(this.files).map(f => f.name).join(', '); } else { p.textContent = ''; }">
                 </label>
                 <p class="pl-1">or drag and drop</p>
             </div>
-            <p class="text-xs text-slate-500 mt-1">WebP, PNG, JPG up to 8MB each</p>
+            <p id="file-chosen-preview" class="text-xs font-semibold text-emerald-600 mt-2"></p>
+            <p class="text-xs text-slate-500 mt-1">WebP, PNG, JPG, AVIF up to 10MB each (single or multi-file)</p>
         </div>
 
         <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">

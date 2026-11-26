@@ -131,9 +131,17 @@
         @empty
             <div class="col-span-full rounded-2xl border border-dashed border-slate-300 p-12 text-center">
                 <p class="text-slate-500">No office gallery images found in this category.</p>
-                <a href="{{ route('office-images.create') }}" class="mt-4 inline-block text-sm font-semibold text-[#FD5528] hover:underline">
-                    Upload your first office photograph &rarr;
-                </a>
+                <div class="mt-4 flex flex-wrap items-center justify-center gap-3">
+                    <a href="{{ route('office-images.create') }}" class="inline-flex items-center justify-center rounded-xl bg-[#FD5528] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#e94c20]">
+                        Upload your first office photograph &rarr;
+                    </a>
+                    <form action="{{ route('office-images.seed-defaults') }}" method="POST">
+                        @csrf
+                        <button type="submit" class="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50">
+                            Populate 19 Default Gallery Photos
+                        </button>
+                    </form>
+                </div>
             </div>
         @endforelse
     </div>

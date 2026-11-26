@@ -261,4 +261,42 @@ class OfficeGalleryTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('Office Gallery CMS');
     }
+
+    public function test_admin_can_upload_images_via_post(): void
+    {
+        $admin = User::factory()->create([
+            'role' => 'admin',
+        ]);
+
+        $file1 = \Illuminate\Http\UploadedFile::fake()->create('lab1.jpg', 200, 'image/jpeg');
+        $file2 = \Illuminate\Http\UploadedFile::fake()->create('lab2.webp', 150, 'image/webp');
+
+        $response = $this->actingAs($admin)->post('/office-images', [
+            'category' => 'Workspace & Infrastructure',
+            'title' => 'Uploaded Dev Lab',
+            'caption' => 'A test dev lab caption',
+            'images' => [$file1, $file2],
+            'order' => 1,
+            'is_published' => 1,
+        ]);
+
+        $response->assertRedirect('/office-images');
+        $response->assertSessionHas('success');
+        $this->assertDatabaseHas('office_images', [
+            'title' => 'Uploaded Dev Lab',
+            'category' => 'Workspace & Infrastructure',
+        ]);
+    }
+
+    public function test_admin_can_seed_defaults_via_post(): void
+    {
+        $admin = User::factory()->create([
+            'role' => 'admin',
+        ]);
+
+        $response = $this->actingAs($admin)->post('/office-images/seed-defaults');
+        $response->assertRedirect('/office-images');
+        $response->assertSessionHas('success');
+        $this->assertGreaterThanOrEqual(19, OfficeImage::count());
+    }
 }

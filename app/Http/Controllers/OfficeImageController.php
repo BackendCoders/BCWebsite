@@ -3,11 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\OfficeImage;
+use Database\Seeders\OfficeImageSeeder;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class OfficeImageController extends Controller
@@ -15,11 +18,11 @@ class OfficeImageController extends Controller
     public function index(Request $request)
     {
         try {
-            if (! Schema::hasTable('office_images')) {
+            if (! $this->ensureTableExists()) {
                 $images = new LengthAwarePaginator([], 0, 15);
                 $categories = OfficeImage::CATEGORIES;
                 return view('office_images.index', compact('images', 'categories'))
-                    ->with('warning', 'The office_images database table has not been migrated yet. Please run php artisan migrate.');
+                    ->with('warning', 'The office_images database table has not been migrated yet. Please run: php artisan migrate');
             }
 
             $query = OfficeImage::query();
@@ -62,70 +65,99 @@ class OfficeImageController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
-            'category' => ['required', 'string', Rule::in(OfficeImage::CATEGORIES)],
-            'title' => 'nullable|string|max:255',
-            'caption' => 'nullable|string|max:1000',
-            'alt_text' => 'nullable|string|max:255',
-            'order' => 'nullable|integer',
-            'is_featured' => 'nullable|boolean',
-            'is_published' => 'nullable|boolean',
-            'images.*' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:8192',
-            'image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:8192',
-            'manual_path' => 'nullable|string|max:255',
-        ]);
-
-        $category = $request->input('category');
-        $order = (int) ($request->input('order') ?? 0);
-        $isFeatured = $request->boolean('is_featured');
-        $isPublished = $request->has('is_published') ? $request->boolean('is_published') : true;
-
-        // Multiple images upload support
-        if ($request->hasFile('images')) {
-            foreach ($request->file('images') as $file) {
-                $path = $file->store('office_gallery', 'public');
-                $filename = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
-                $title = $request->filled('title') ? $request->input('title') : ucwords(str_replace(['-', '_'], ' ', $filename));
-
-                OfficeImage::create([
-                    'title' => $title,
-                    'caption' => $request->input('caption'),
-                    'alt_text' => $request->filled('alt_text') ? $request->input('alt_text') : $title . ' - Backend Coders India Kanpur',
-                    'image_path' => $path,
-                    'category' => $category,
-                    'order' => $order++,
-                    'is_featured' => $isFeatured,
-                    'is_published' => $isPublished,
-                ]);
+        try {
+            // Check if request payload exceeded post_max_size
+            if (empty($request->all()) && empty($request->allFiles()) && (int) $request->header('CONTENT_LENGTH') > 0) {
+                return back()->withInput()->withErrors(['error' => 'The uploaded data exceeds the server post_max_size limit in php.ini.']);
             }
 
-            return redirect()->route('office-images.index')->with('success', 'Images uploaded successfully.');
+            if (! $this->ensureTableExists()) {
+                return back()->withInput()->withErrors(['error' => 'The office_images database table does not exist. Please run "php artisan migrate" on the server.']);
+            }
+
+            $request->validate([
+                'category' => ['required', 'string', Rule::in(OfficeImage::CATEGORIES)],
+                'title' => 'nullable|string|max:255',
+                'caption' => 'nullable|string|max:1000',
+                'alt_text' => 'nullable|string|max:255',
+                'order' => 'nullable|integer',
+                'is_featured' => 'nullable|boolean',
+                'is_published' => 'nullable|boolean',
+                'images' => 'nullable|array',
+                'images.*' => 'nullable|file|mimes:jpeg,png,jpg,webp,avif,gif|max:10240',
+                'image' => 'nullable|file|mimes:jpeg,png,jpg,webp,avif,gif|max:10240',
+                'manual_path' => 'nullable|string|max:255',
+            ]);
+
+            $category = $request->input('category');
+            $order = (int) ($request->input('order') ?? 0);
+            $isFeatured = $request->boolean('is_featured');
+            $isPublished = $request->has('is_published') ? $request->boolean('is_published') : true;
+
+            $uploadedCount = 0;
+
+            // Multiple images upload support
+            if ($request->hasFile('images')) {
+                foreach ($request->file('images') as $file) {
+                    if (! $file || ! $file->isValid()) {
+                        continue;
+                    }
+
+                    $path = $this->storeUploadedFile($file);
+                    $filename = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
+                    $title = $request->filled('title') ? $request->input('title') : ucwords(str_replace(['-', '_'], ' ', $filename));
+
+                    OfficeImage::create([
+                        'title' => $title,
+                        'caption' => $request->input('caption'),
+                        'alt_text' => $request->filled('alt_text') ? $request->input('alt_text') : $title . ' - Backend Coders India Kanpur',
+                        'image_path' => $path,
+                        'category' => $category,
+                        'order' => $order++,
+                        'is_featured' => $isFeatured,
+                        'is_published' => $isPublished,
+                    ]);
+
+                    $uploadedCount++;
+                }
+
+                if ($uploadedCount > 0) {
+                    return redirect()->route('office-images.index')->with('success', "{$uploadedCount} office images uploaded successfully.");
+                }
+            }
+
+            // Single image upload
+            $imagePath = null;
+            if ($request->hasFile('image') && $request->file('image')->isValid()) {
+                $imagePath = $this->storeUploadedFile($request->file('image'));
+            } elseif ($request->filled('manual_path')) {
+                $imagePath = trim($request->input('manual_path'));
+            }
+
+            if (! $imagePath) {
+                return back()->withInput()->withErrors(['image' => 'Please select an image file to upload or provide an image path.']);
+            }
+
+            OfficeImage::create([
+                'title' => $request->input('title'),
+                'caption' => $request->input('caption'),
+                'alt_text' => $request->filled('alt_text') ? $request->input('alt_text') : ($request->input('title') ?: 'Backend Coders India Kanpur Office Workspace'),
+                'image_path' => $imagePath,
+                'category' => $category,
+                'order' => $order,
+                'is_featured' => $isFeatured,
+                'is_published' => $isPublished,
+            ]);
+
+            return redirect()->route('office-images.index')->with('success', 'Office gallery image added successfully.');
+        } catch (\Illuminate\Validation\ValidationException $ve) {
+            throw $ve;
+        } catch (\Throwable $e) {
+            Log::error('OfficeImageController@store error: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+            ]);
+            return back()->withInput()->withErrors(['error' => 'Failed to save office image in database: ' . $e->getMessage()]);
         }
-
-        // Single image upload
-        $imagePath = null;
-        if ($request->hasFile('image')) {
-            $imagePath = $request->file('image')->store('office_gallery', 'public');
-        } elseif ($request->filled('manual_path')) {
-            $imagePath = trim($request->input('manual_path'));
-        }
-
-        if (! $imagePath) {
-            return back()->withInput()->withErrors(['image' => 'Please select an image file to upload or provide an image path.']);
-        }
-
-        OfficeImage::create([
-            'title' => $request->input('title'),
-            'caption' => $request->input('caption'),
-            'alt_text' => $request->filled('alt_text') ? $request->input('alt_text') : ($request->input('title') ?: 'Backend Coders India Kanpur Office Workspace'),
-            'image_path' => $imagePath,
-            'category' => $category,
-            'order' => $order,
-            'is_featured' => $isFeatured,
-            'is_published' => $isPublished,
-        ]);
-
-        return redirect()->route('office-images.index')->with('success', 'Office gallery image added successfully.');
     }
 
     public function edit(OfficeImage $officeImage)
@@ -136,56 +168,132 @@ class OfficeImageController extends Controller
 
     public function update(Request $request, OfficeImage $officeImage)
     {
-        $request->validate([
-            'category' => ['required', 'string', Rule::in(OfficeImage::CATEGORIES)],
-            'title' => 'nullable|string|max:255',
-            'caption' => 'nullable|string|max:1000',
-            'alt_text' => 'nullable|string|max:255',
-            'order' => 'nullable|integer',
-            'is_featured' => 'nullable|boolean',
-            'is_published' => 'nullable|boolean',
-            'image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:8192',
-            'manual_path' => 'nullable|string|max:255',
-        ]);
+        try {
+            if (! $this->ensureTableExists()) {
+                return back()->withInput()->withErrors(['error' => 'The office_images database table does not exist. Please run "php artisan migrate" on the server.']);
+            }
 
-        $data = [
-            'title' => $request->input('title'),
-            'caption' => $request->input('caption'),
-            'alt_text' => $request->input('alt_text'),
-            'category' => $request->input('category'),
-            'order' => (int) ($request->input('order') ?? 0),
-            'is_featured' => $request->boolean('is_featured'),
-            'is_published' => $request->boolean('is_published'),
-        ];
+            $request->validate([
+                'category' => ['required', 'string', Rule::in(OfficeImage::CATEGORIES)],
+                'title' => 'nullable|string|max:255',
+                'caption' => 'nullable|string|max:1000',
+                'alt_text' => 'nullable|string|max:255',
+                'order' => 'nullable|integer',
+                'is_featured' => 'nullable|boolean',
+                'is_published' => 'nullable|boolean',
+                'image' => 'nullable|file|mimes:jpeg,png,jpg,webp,avif,gif|max:10240',
+                'manual_path' => 'nullable|string|max:255',
+            ]);
 
-        if ($request->hasFile('image')) {
-            $this->deleteStoredFile($officeImage->image_path);
-            $data['image_path'] = $request->file('image')->store('office_gallery', 'public');
-        } elseif ($request->filled('manual_path')) {
-            $data['image_path'] = trim($request->input('manual_path'));
+            $data = [
+                'title' => $request->input('title'),
+                'caption' => $request->input('caption'),
+                'alt_text' => $request->input('alt_text'),
+                'category' => $request->input('category'),
+                'order' => (int) ($request->input('order') ?? 0),
+                'is_featured' => $request->boolean('is_featured'),
+                'is_published' => $request->boolean('is_published'),
+            ];
+
+            if ($request->hasFile('image') && $request->file('image')->isValid()) {
+                $this->deleteStoredFile($officeImage->image_path);
+                $data['image_path'] = $this->storeUploadedFile($request->file('image'));
+            } elseif ($request->filled('manual_path')) {
+                $data['image_path'] = trim($request->input('manual_path'));
+            }
+
+            $officeImage->update($data);
+
+            return redirect()->route('office-images.index')->with('success', 'Office image updated successfully.');
+        } catch (\Illuminate\Validation\ValidationException $ve) {
+            throw $ve;
+        } catch (\Throwable $e) {
+            Log::error('OfficeImageController@update error: ' . $e->getMessage());
+            return back()->withInput()->withErrors(['error' => 'Failed to update office image: ' . $e->getMessage()]);
         }
-
-        $officeImage->update($data);
-
-        return redirect()->route('office-images.index')->with('success', 'Office image updated successfully.');
     }
 
     public function destroy(OfficeImage $officeImage)
     {
-        $this->deleteStoredFile($officeImage->image_path);
-        $officeImage->delete();
+        try {
+            $this->deleteStoredFile($officeImage->image_path);
+            $officeImage->delete();
 
-        return redirect()->route('office-images.index')->with('success', 'Office image deleted successfully.');
+            return redirect()->route('office-images.index')->with('success', 'Office image deleted successfully.');
+        } catch (\Throwable $e) {
+            Log::error('OfficeImageController@destroy error: ' . $e->getMessage());
+            return back()->withErrors(['error' => 'Failed to delete office image: ' . $e->getMessage()]);
+        }
     }
 
     public function toggle(OfficeImage $officeImage, string $field)
     {
-        if (in_array($field, ['is_published', 'is_featured'], true)) {
-            $officeImage->update([$field => ! $officeImage->$field]);
-            return back()->with('success', 'Status updated successfully.');
-        }
+        try {
+            if (in_array($field, ['is_published', 'is_featured'], true)) {
+                $officeImage->update([$field => ! $officeImage->$field]);
+                return back()->with('success', 'Status updated successfully.');
+            }
 
-        return back();
+            return back();
+        } catch (\Throwable $e) {
+            Log::error('OfficeImageController@toggle error: ' . $e->getMessage());
+            return back()->withErrors(['error' => 'Failed to update status: ' . $e->getMessage()]);
+        }
+    }
+
+    public function seedDefaults()
+    {
+        try {
+            if (! $this->ensureTableExists()) {
+                return back()->withErrors(['error' => 'Database table office_images could not be created. Please run php artisan migrate.']);
+            }
+
+            (new OfficeImageSeeder())->run();
+
+            return redirect()->route('office-images.index')->with('success', 'Default office gallery images seeded successfully.');
+        } catch (\Throwable $e) {
+            Log::error('OfficeImageController@seedDefaults error: ' . $e->getMessage());
+            return back()->withErrors(['error' => 'Failed to seed default office images: ' . $e->getMessage()]);
+        }
+    }
+
+    protected function ensureTableExists(): bool
+    {
+        try {
+            if (Schema::hasTable('office_images')) {
+                return true;
+            }
+
+            // Attempt auto-migration on production if table is not yet present
+            Artisan::call('migrate', [
+                '--path' => 'database/migrations/2026_11_17_100000_create_office_images_table.php',
+                '--force' => true,
+            ]);
+
+            return Schema::hasTable('office_images');
+        } catch (\Throwable $e) {
+            Log::error('Auto-migration for office_images failed: ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    protected function storeUploadedFile($file): string
+    {
+        try {
+            return $file->store('office_gallery', 'public');
+        } catch (\Throwable $storageError) {
+            Log::warning('Public storage disk store failed for office image, using direct public fallback: ' . $storageError->getMessage());
+
+            $extension = $file->getClientOriginalExtension() ?: 'webp';
+            $filename = 'office_' . time() . '_' . Str::random(10) . '.' . $extension;
+            $dir = public_path('assets/Office');
+            if (! is_dir($dir)) {
+                @mkdir($dir, 0755, true);
+            }
+            $file->move($dir, $filename);
+
+            return 'assets/Office/' . $filename;
+        }
     }
 
     private function deleteStoredFile(?string $path): void
@@ -194,14 +302,21 @@ class OfficeImageController extends Controller
             return;
         }
 
-        // Do not delete preset public assets
         if (str_starts_with($path, 'assets/')) {
+            if (str_starts_with($path, 'assets/Office/office_') && file_exists(public_path($path))) {
+                @unlink(public_path($path));
+            }
             return;
         }
 
-        if (Storage::disk('public')->exists($path)) {
-            Storage::disk('public')->delete($path);
+        try {
+            if (Storage::disk('public')->exists($path)) {
+                Storage::disk('public')->delete($path);
+            } elseif (file_exists(public_path('storage/' . $path))) {
+                @unlink(public_path('storage/' . $path));
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Failed to delete stored file: ' . $path . ' - ' . $e->getMessage());
         }
     }
 }
-

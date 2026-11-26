@@ -487,6 +487,7 @@ Route::resource('service-details', ServiceDetailController::class);
 
 Route::resource('pages', PageController::class);
 Route::resource('menu-items', MenuItemController::class);
+Route::post('office-images/seed-defaults', [OfficeImageController::class, 'seedDefaults'])->name('office-images.seed-defaults');
 Route::resource('office-images', OfficeImageController::class);
 Route::post('office-images/{officeImage}/toggle/{field}', [OfficeImageController::class, 'toggle'])->name('office-images.toggle');
 
