@@ -708,7 +708,7 @@
             </div>
 
             @if($officeEvents->isNotEmpty())
-                <div class="space-y-8 mb-12">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-7 mb-12">
                     @foreach($officeEvents as $ev)
                         @php
                             $coverPhoto = $ev->images->first();
@@ -724,7 +724,7 @@
                         @endphp
                         @if($coverPhoto)
                             <div
-                                class="event-cover-card gallery-card-hover gallery-shimmer group relative mx-auto max-w-4xl overflow-hidden rounded-3xl bg-slate-900 border border-slate-200 shadow-lg cursor-pointer"
+                                class="event-cover-card gallery-card-hover gallery-shimmer group relative w-full overflow-hidden rounded-3xl bg-slate-900 border border-slate-200 shadow-lg cursor-pointer"
                                 data-event-images='@json($eventGalleryPayload)'
                                 tabindex="0"
                                 role="button"
