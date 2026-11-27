@@ -524,7 +524,7 @@
                             src="{{ $heroWork->image_url ?? asset($heroWork->image_path ?? '') }}" 
                             alt="{{ $heroWork->alt_text }}" 
                             onerror="this.onerror=null; this.src='{{ asset('assets/images/office.jpg') }}';"
-                            class="gallery-img-zoom h-full w-full object-cover"
+                            class="gallery-img-zoom h-full w-full object-cover object-center"
                             fetchpriority="high"
                             decoding="async"
                         />
@@ -574,7 +574,7 @@
                                 src="{{ $sImg->image_url ?? asset($sImg->image_path ?? '') }}" 
                                 alt="{{ $sImg->alt_text }}" 
                                 onerror="this.onerror=null; this.src='{{ asset('assets/images/office.jpg') }}';"
-                                class="gallery-img-zoom h-full w-full object-cover"
+                                class="gallery-img-zoom h-full w-full object-cover object-center"
                                 loading="lazy"
                                 decoding="async"
                             />
@@ -617,7 +617,7 @@
                                     src="{{ $gImg->image_url ?? asset($gImg->image_path ?? '') }}" 
                                     alt="{{ $gImg->alt_text }}" 
                                     onerror="this.onerror=null; this.src='{{ asset('assets/images/office.jpg') }}';"
-                                    class="gallery-img-zoom h-full w-full object-cover"
+                                    class="gallery-img-zoom h-full w-full object-cover object-center"
                                     loading="lazy"
                                     decoding="async"
                                 />
@@ -659,7 +659,7 @@
                                     src="{{ $eImg->image_url ?? asset($eImg->image_path ?? '') }}" 
                                     alt="{{ $eImg->alt_text }}" 
                                     onerror="this.onerror=null; this.src='{{ asset('assets/images/office.jpg') }}';"
-                                    class="gallery-img-zoom h-full w-full object-cover"
+                                    class="gallery-img-zoom h-full w-full object-cover object-center"
                                     loading="lazy"
                                     decoding="async"
                                 />
@@ -723,7 +723,7 @@
                                 src="{{ $evImg->image_url ?? asset($evImg->image_path ?? '') }}" 
                                 alt="{{ $evImg->alt_text }}" 
                                 onerror="this.onerror=null; this.src='{{ asset('assets/images/office.jpg') }}';"
-                                class="gallery-img-zoom h-full w-full object-cover"
+                                class="gallery-img-zoom h-full w-full object-cover object-center"
                                 loading="lazy"
                                 decoding="async"
                             />

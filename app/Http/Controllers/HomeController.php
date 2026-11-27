@@ -927,7 +927,7 @@ class HomeController extends Controller
                 'title' => 'Modern Development Infrastructure',
                 'caption' => 'Ergonomic workstations, high-speed internal networks, and dedicated focus bays inside our Kanpur headquarters.',
                 'alt_text' => 'Modern development infrastructure and engineering bay at Backend Coders India',
-                'image_url' => asset('assets/Office/650656692_1304708898378089_3171840685580638541_n.jpg'),
+                'image_url' => asset('assets/Office/649519728_1304707361711576_8038595386224399026_n.jpg'),
                 'category' => 'Workspace & Infrastructure',
                 'order' => 5,
                 'is_featured' => false,
@@ -936,7 +936,7 @@ class HomeController extends Controller
                 'title' => 'Tech Brainstorming & Peer Code Reviews',
                 'caption' => 'Engineers collaborating on architectural optimization, unit tests, and continuous deployment workflows.',
                 'alt_text' => 'Knowledge sharing and code reviews at Backend Coders India Kanpur',
-                'image_url' => asset('assets/Office/650253160_1304708771711435_1524565240088187399_n.jpg'),
+                'image_url' => asset('assets/Office/649770638_1304709371711375_7071558440575672634_n.jpg'),
                 'category' => 'Workspace & Infrastructure',
                 'order' => 6,
                 'is_featured' => false,
@@ -945,7 +945,7 @@ class HomeController extends Controller
                 'title' => 'Developer Workstation Pods',
                 'caption' => 'Dedicated workstations providing developers with quiet focus areas for complex backend coding.',
                 'alt_text' => 'Developer workstation pods at Backend Coders India',
-                'image_url' => asset('assets/Office/649828056_1304708531711459_7623861269217183882_n.jpg'),
+                'image_url' => asset('assets/Office/649089671_1304707215044924_4414194269650809094_n.jpg'),
                 'category' => 'Workspace & Infrastructure',
                 'order' => 7,
                 'is_featured' => false,
@@ -954,7 +954,7 @@ class HomeController extends Controller
                 'title' => 'Engineering Bay Corridor & Meeting Pod',
                 'caption' => 'Modern glass-partitioned meeting spaces and sprint rooms designed for focused delivery reviews.',
                 'alt_text' => 'Office corridor and meeting spaces at Backend Coders India',
-                'image_url' => asset('assets/Office/650253337_1304706958378283_1119365827911085976_n.jpg'),
+                'image_url' => asset('assets/Office/647416421_1304708111711501_4359489680534384061_n.jpg'),
                 'category' => 'Workspace & Infrastructure',
                 'order' => 8,
                 'is_featured' => false,
@@ -980,12 +980,30 @@ class HomeController extends Controller
                 'is_featured' => false,
             ],
             [
+                'title' => 'The Backend Coders India Team Family',
+                'caption' => 'The complete engineering, design, and operations family gathered together at our Kanpur headquarters celebrating company milestones in festive attire.',
+                'alt_text' => 'Backend Coders India team group photograph inside Kanpur office',
+                'image_url' => asset('assets/images/team.jpg'),
+                'category' => 'Company Activities',
+                'order' => 11,
+                'is_featured' => false,
+            ],
+            [
                 'title' => 'Festival of Lights & Traditional Celebrations',
                 'caption' => 'Team-wide cultural celebrations and festive traditions held at the Kanpur office, celebrating unity and company milestones in traditional attire.',
                 'alt_text' => 'Festival of lights and ethnic day celebration with Backend Coders India team at Kanpur office',
-                'image_url' => asset('assets/Office/649519728_1304707361711576_8038595386224399026_n.jpg'),
+                'image_url' => asset('assets/Office/650253160_1304708771711435_1524565240088187399_n.jpg'),
                 'category' => 'Company Activities',
-                'order' => 11,
+                'order' => 12,
+                'is_featured' => false,
+            ],
+            [
+                'title' => 'Office Pooja & Auspicious Traditions',
+                'caption' => 'Auspicious traditional pooja ceremony and blessings held during Diwali and headquarters inauguration.',
+                'alt_text' => 'Office pooja ceremony and festive traditions at Backend Coders India Kanpur',
+                'image_url' => asset('assets/Office/649614962_1304711931711119_7845637047395838312_n.jpg'),
+                'category' => 'Company Activities',
+                'order' => 13,
                 'is_featured' => false,
             ],
             [
@@ -993,24 +1011,6 @@ class HomeController extends Controller
                 'caption' => 'Company-wide team gathering celebrating successful software product launches and client milestones.',
                 'alt_text' => 'Annual team gathering and milestone celebration at Backend Coders India',
                 'image_url' => asset('assets/Office/649839658_1304708855044760_6536602212172284341_n.jpg'),
-                'category' => 'Company Activities',
-                'order' => 12,
-                'is_featured' => false,
-            ],
-            [
-                'title' => 'The Backend Coders India Team Family',
-                'caption' => 'The complete engineering, design, and operations family gathered together at our Kanpur headquarters.',
-                'alt_text' => 'Backend Coders India team group photograph inside Kanpur office',
-                'image_url' => asset('assets/images/team.jpg'),
-                'category' => 'Company Activities',
-                'order' => 13,
-                'is_featured' => false,
-            ],
-            [
-                'title' => 'Quarterly Delivery Milestone Win',
-                'caption' => 'Celebrating successful enterprise software delivery sprints and client growth milestones.',
-                'alt_text' => 'Quarterly milestone celebration with the engineering team at Backend Coders India',
-                'image_url' => asset('assets/Office/649770638_1304709371711375_7071558440575672634_n.jpg'),
                 'category' => 'Company Activities',
                 'order' => 14,
                 'is_featured' => false,
@@ -1068,6 +1068,34 @@ class HomeController extends Controller
 
         try {
             if (\Illuminate\Support\Facades\Schema::hasTable('office_images') && class_exists(\App\Models\OfficeImage::class)) {
+                // Auto-heal legacy misplaced workspace photos
+                \App\Models\OfficeImage::where('category', 'Workspace & Infrastructure')
+                    ->where('image_path', 'like', '%649828056%')
+                    ->update([
+                        'title' => 'Developer Workstation Pods',
+                        'caption' => 'Dedicated workstations providing developers with quiet focus areas for complex backend coding.',
+                        'alt_text' => 'Developer workstation pods at Backend Coders India',
+                        'image_path' => 'assets/Office/649089671_1304707215044924_4414194269650809094_n.jpg',
+                    ]);
+
+                \App\Models\OfficeImage::where('category', 'Workspace & Infrastructure')
+                    ->where('image_path', 'like', '%650656692%')
+                    ->update([
+                        'title' => 'Modern Development Infrastructure',
+                        'caption' => 'Ergonomic workstations, high-speed internal networks, and dedicated focus bays inside our Kanpur headquarters.',
+                        'alt_text' => 'Modern development infrastructure and engineering bay at Backend Coders India',
+                        'image_path' => 'assets/Office/649519728_1304707361711576_8038595386224399026_n.jpg',
+                    ]);
+
+                \App\Models\OfficeImage::where('category', 'Workspace & Infrastructure')
+                    ->where('image_path', 'like', '%650253160%')
+                    ->update([
+                        'title' => 'Tech Brainstorming & Peer Code Reviews',
+                        'caption' => 'Engineers collaborating on architectural optimization, unit tests, and continuous deployment workflows.',
+                        'alt_text' => 'Knowledge sharing and code reviews at Backend Coders India Kanpur',
+                        'image_path' => 'assets/Office/649770638_1304709371711375_7071558440575672634_n.jpg',
+                    ]);
+
                 $images = \App\Models\OfficeImage::published()->ordered()->get();
             }
         } catch (\Throwable $e) {
