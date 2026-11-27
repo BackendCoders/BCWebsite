@@ -70,39 +70,53 @@ class OfficeImage extends Model
         }
 
         $cleanPath = ltrim($path, '/');
+        $filename = basename($cleanPath);
 
-        if (str_starts_with($cleanPath, 'assets/')) {
-            return asset($cleanPath);
-        }
-
-        if (str_starts_with($cleanPath, 'storage/')) {
-            return asset($cleanPath);
-        }
-
-        // Direct check in public directory
+        // 1. Direct check: exact path in public/ (e.g. assets/Office/..., assets/images/...)
         if (file_exists(public_path($cleanPath))) {
             return asset($cleanPath);
         }
 
-        // Direct check in public/assets/Office/
-        if (file_exists(public_path('assets/Office/' . basename($cleanPath)))) {
-            return asset('assets/Office/' . basename($cleanPath));
+        // 2. Direct check in public/assets/Office/
+        if (file_exists(public_path('assets/Office/' . $filename))) {
+            return asset('assets/Office/' . $filename);
         }
 
-        // Direct check in public/storage/ (valid symlink or physical directory)
+        // 3. Direct check in public/assets/images/
+        if (file_exists(public_path('assets/images/' . $filename))) {
+            return asset('assets/images/' . $filename);
+        }
+
+        // 4. Direct check in public/storage/ (valid physical file through symlink or direct directory)
         if (file_exists(public_path('storage/' . $cleanPath))) {
             return asset('storage/' . $cleanPath);
         }
+        if (file_exists(public_path('storage/office_gallery/' . $filename))) {
+            return asset('storage/office_gallery/' . $filename);
+        }
 
-        // Public storage disk without working symlink -> serve securely via office-images.file route
+        // 5. Public storage disk exists -> serve securely via office-images.file route
         if (Storage::disk('public')->exists($cleanPath)) {
             return route('office-images.file', ['path' => $cleanPath]);
         }
-        if (Storage::disk('public')->exists('office_gallery/' . basename($cleanPath))) {
-            return route('office-images.file', ['path' => 'office_gallery/' . basename($cleanPath)]);
+        if (Storage::disk('public')->exists('office_gallery/' . $filename)) {
+            return route('office-images.file', ['path' => 'office_gallery/' . $filename]);
         }
 
-        // If file exists nowhere on disk, return professional fallback image
+        // 6. Direct check in storage/app/public/
+        if (file_exists(storage_path('app/public/office_gallery/' . $filename))) {
+            return route('office-images.file', ['path' => 'office_gallery/' . $filename]);
+        }
+        if (file_exists(storage_path('app/public/' . $cleanPath))) {
+            return route('office-images.file', ['path' => $cleanPath]);
+        }
+
+        // 7. If cleanPath is an assets/ path (standard default images)
+        if (str_starts_with($cleanPath, 'assets/')) {
+            return asset($cleanPath);
+        }
+
+        // 8. If file exists nowhere on disk, return professional fallback image
         return asset('assets/images/office.jpg');
     }
 }

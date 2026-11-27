@@ -46,11 +46,12 @@
     <!-- Filter Bar -->
     <div class="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200/80 bg-white/80 p-3 shadow-sm">
         <a href="{{ route('office-images.index') }}" class="rounded-xl px-3.5 py-1.5 text-xs font-semibold transition {{ !request('category') ? 'bg-[#FD5528] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
-            All Categories
+            All Categories <span class="ml-1 opacity-80 font-normal">({{ $totalCount ?? $images->total() }})</span>
         </a>
         @foreach($categories as $cat)
+            @php $catCount = $categoryCounts[$cat] ?? 0; @endphp
             <a href="{{ route('office-images.index', ['category' => $cat]) }}" class="rounded-xl px-3.5 py-1.5 text-xs font-semibold transition {{ request('category') === $cat ? 'bg-[#FD5528] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
-                {{ $cat }}
+                {{ $cat }} <span class="ml-1 opacity-80 font-normal">({{ $catCount }})</span>
             </a>
         @endforeach
     </div>
@@ -148,7 +149,7 @@
 
     @if($images->hasPages())
         <div class="mt-6">
-            {{ $images->links() }}
+            {{ $images->links('vendor.pagination.custom') }}
         </div>
     @endif
 </div>

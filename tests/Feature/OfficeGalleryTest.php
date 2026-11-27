@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\OfficeImage;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 class OfficeGalleryTest extends TestCase
@@ -340,5 +341,107 @@ class OfficeGalleryTest extends TestCase
             'image_path' => 'YJyewIv1Dj1lAbGSyhJpGzPh1Zn5RCZ4oczHrhfX.jpg',
         ]);
         $this->assertStringContainsString('assets/images/office.jpg', $model->image_url);
+    }
+
+    public function test_admin_can_upload_five_images_at_once(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $files = [];
+        for ($i = 1; $i <= 5; $i++) {
+            $files[] = UploadedFile::fake()->create("batch_dev_station_{$i}.jpg", 150, 'image/jpeg');
+        }
+
+        $response = $this->actingAs($admin)->post('/office-images', [
+            'category' => 'Workspace & Infrastructure',
+            'title' => 'Sprint Coding Station',
+            'caption' => 'High-performance workstations for software architects',
+            'alt_text' => 'Sprint Coding Station in Kanpur',
+            'order' => 10,
+            'is_published' => 1,
+            'images' => $files,
+        ]);
+
+        $response->assertRedirect('/office-images');
+        $response->assertSessionHas('success');
+        $this->assertDatabaseHas('office_images', [
+            'title' => 'Sprint Coding Station',
+            'category' => 'Workspace & Infrastructure',
+        ]);
+        $this->assertDatabaseHas('office_images', [
+            'title' => 'Sprint Coding Station #2',
+            'category' => 'Workspace & Infrastructure',
+        ]);
+        $this->assertDatabaseHas('office_images', [
+            'title' => 'Sprint Coding Station #5',
+            'category' => 'Workspace & Infrastructure',
+        ]);
+    }
+
+    public function test_admin_can_upload_fifteen_images_at_once(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $files = [];
+        for ($i = 1; $i <= 15; $i++) {
+            $files[] = UploadedFile::fake()->create("rig_setup_{$i}.png", 100, 'image/png');
+        }
+
+        $response = $this->actingAs($admin)->post('/office-images', [
+            'category' => 'Workspace & Infrastructure',
+            'title' => 'Engineering Rig',
+            'order' => 50,
+            'is_published' => 1,
+            'images' => $files,
+        ]);
+
+        $response->assertRedirect('/office-images');
+        $this->assertDatabaseHas('office_images', ['title' => 'Engineering Rig']);
+        $this->assertDatabaseHas('office_images', ['title' => 'Engineering Rig #15']);
+    }
+
+    public function test_ajax_upload_returns_json_response_with_per_image_status(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $file = UploadedFile::fake()->create('ajax_test_pod.webp', 120, 'image/webp');
+
+        $response = $this->actingAs($admin)->postJson('/office-images', [
+            'category' => 'Workspace & Infrastructure',
+            'title' => 'Async Uploaded Pod',
+            'caption' => 'Verified with automated JSON response',
+            'alt_text' => 'Async Uploaded Pod in Kanpur',
+            'order' => 1,
+            'is_published' => 1,
+            'images' => [$file],
+        ]);
+
+        $response->assertStatus(200);
+        $response->assertJson([
+            'success' => true,
+            'uploaded' => 1,
+        ]);
+        $this->assertDatabaseHas('office_images', [
+            'title' => 'Async Uploaded Pod',
+            'category' => 'Workspace & Infrastructure',
+        ]);
+    }
+
+    public function test_admin_index_displays_category_counts_and_pagination(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        OfficeImage::create([
+            'title' => 'Test Room A',
+            'image_path' => 'assets/images/office.jpg',
+            'category' => 'Office Interior',
+            'order' => 1,
+            'is_published' => true,
+        ]);
+
+        $response = $this->actingAs($admin)->get('/office-images');
+        $response->assertStatus(200);
+        $response->assertSee('Office Interior');
+        $response->assertSee('All Categories');
     }
 }

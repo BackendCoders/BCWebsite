@@ -18,13 +18,25 @@ class OfficeImageController extends Controller
 {
     public function index(Request $request)
     {
+        $perPage = max(1, min(100, (int) $request->input('per_page', 24)));
+        $categoryCounts = [];
+        $totalCount = 0;
+
         try {
             if (! $this->ensureTableExists()) {
-                $images = new LengthAwarePaginator([], 0, 15);
+                $images = new LengthAwarePaginator([], 0, $perPage);
                 $categories = OfficeImage::CATEGORIES;
-                return view('office_images.index', compact('images', 'categories'))
+                return view('office_images.index', compact('images', 'categories', 'categoryCounts', 'totalCount'))
                     ->with('warning', 'The office_images database table has not been migrated yet. Please run: php artisan migrate');
             }
+
+            // Real-time category counts
+            $counts = OfficeImage::selectRaw('category, count(*) as count')
+                ->groupBy('category')
+                ->pluck('count', 'category')
+                ->toArray();
+            $categoryCounts = $counts;
+            $totalCount = (int) OfficeImage::count();
 
             $query = OfficeImage::query();
 
@@ -40,17 +52,17 @@ class OfficeImageController extends Controller
                 }
             }
 
-            $images = $query->ordered()->paginate(15)->withQueryString();
+            $images = $query->ordered()->paginate($perPage)->withQueryString();
         } catch (\Throwable $e) {
             Log::error('OfficeImageController@index error: ' . $e->getMessage(), [
                 'exception' => $e,
             ]);
-            $images = new LengthAwarePaginator([], 0, 15);
+            $images = new LengthAwarePaginator([], 0, $perPage);
         }
 
         $categories = OfficeImage::CATEGORIES;
 
-        return view('office_images.index', compact('images', 'categories'));
+        return view('office_images.index', compact('images', 'categories', 'categoryCounts', 'totalCount'));
     }
 
     public function show(OfficeImage $officeImage)
@@ -66,14 +78,24 @@ class OfficeImageController extends Controller
 
     public function store(Request $request)
     {
+        $isAjax = $request->expectsJson() || $request->ajax() || $request->header('X-Requested-With') === 'XMLHttpRequest';
+
         try {
             // Check if request payload exceeded post_max_size
             if (empty($request->all()) && empty($request->allFiles()) && (int) $request->header('CONTENT_LENGTH') > 0) {
-                return back()->withInput()->withErrors(['error' => 'The uploaded data exceeds the server post_max_size limit in php.ini.']);
+                $msg = 'The total upload payload exceeds the server post_max_size limit in php.ini. Please upload fewer or smaller files at once.';
+                if ($isAjax) {
+                    return response()->json(['success' => false, 'error' => $msg], 413);
+                }
+                return back()->withInput()->withErrors(['error' => $msg]);
             }
 
             if (! $this->ensureTableExists()) {
-                return back()->withInput()->withErrors(['error' => 'The office_images database table does not exist. Please run "php artisan migrate" on the server.']);
+                $msg = 'The office_images database table does not exist. Please run "php artisan migrate" on the server.';
+                if ($isAjax) {
+                    return response()->json(['success' => false, 'error' => $msg], 500);
+                }
+                return back()->withInput()->withErrors(['error' => $msg]);
             }
 
             $request->validate([
@@ -85,8 +107,8 @@ class OfficeImageController extends Controller
                 'is_featured' => 'nullable|boolean',
                 'is_published' => 'nullable|boolean',
                 'images' => 'nullable|array',
-                'images.*' => 'nullable|file|mimes:jpeg,png,jpg,webp,avif,gif|max:10240',
-                'image' => 'nullable|file|mimes:jpeg,png,jpg,webp,avif,gif|max:10240',
+                'images.*' => 'nullable|file|mimes:jpeg,png,jpg,webp,avif,gif|max:15360',
+                'image' => 'nullable|file|mimes:jpeg,png,jpg,webp,avif,gif|max:15360',
                 'manual_path' => 'nullable|string|max:255',
             ]);
 
@@ -96,38 +118,97 @@ class OfficeImageController extends Controller
             $isPublished = $request->has('is_published') ? $request->boolean('is_published') : true;
 
             $uploadedCount = 0;
+            $failedFiles = [];
+            $savedRecords = [];
 
-            // Multiple images upload support
+            // 1. Multiple images upload support
             if ($request->hasFile('images')) {
-                foreach ($request->file('images') as $file) {
+                $files = $request->file('images');
+                if (! is_array($files)) {
+                    $files = [$files];
+                }
+
+                $totalFiles = count($files);
+                $baseTitle = $request->input('title');
+
+                foreach ($files as $idx => $file) {
                     if (! $file || ! $file->isValid()) {
+                        $failedFiles[] = [
+                            'name' => $file ? $file->getClientOriginalName() : 'Unknown file',
+                            'error' => $file ? $file->getErrorMessage() : 'Invalid upload',
+                        ];
                         continue;
                     }
 
-                    $path = $this->storeUploadedFile($file);
-                    $filename = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
-                    $title = $request->filled('title') ? $request->input('title') : ucwords(str_replace(['-', '_'], ' ', $filename));
+                    try {
+                        $path = $this->storeUploadedFile($file);
+                        $origName = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
 
-                    OfficeImage::create([
-                        'title' => $title,
-                        'caption' => $request->input('caption'),
-                        'alt_text' => $request->filled('alt_text') ? $request->input('alt_text') : $title . ' - Backend Coders India Kanpur',
-                        'image_path' => $path,
-                        'category' => $category,
-                        'order' => $order++,
-                        'is_featured' => $isFeatured,
-                        'is_published' => $isPublished,
+                        // If user entered a title, distinguish subsequent files nicely (#2, #3...)
+                        if (! empty($baseTitle)) {
+                            $itemTitle = ($totalFiles > 1 && $idx > 0) ? "{$baseTitle} #" . ($idx + 1) : $baseTitle;
+                        } else {
+                            $itemTitle = ucwords(str_replace(['-', '_'], ' ', $origName));
+                        }
+
+                        $itemAlt = $request->filled('alt_text')
+                            ? $request->input('alt_text')
+                            : "{$itemTitle} - Backend Coders India Kanpur";
+
+                        $record = OfficeImage::create([
+                            'title' => $itemTitle,
+                            'caption' => $request->input('caption'),
+                            'alt_text' => $itemAlt,
+                            'image_path' => $path,
+                            'category' => $category,
+                            'order' => $order++,
+                            'is_featured' => $isFeatured,
+                            'is_published' => $isPublished,
+                        ]);
+
+                        $savedRecords[] = [
+                            'id' => $record->id,
+                            'title' => $record->title,
+                            'image_path' => $record->image_path,
+                            'image_url' => $record->image_url,
+                        ];
+
+                        $uploadedCount++;
+                    } catch (\Throwable $fileErr) {
+                        Log::error("Failed saving individual office gallery file {$file->getClientOriginalName()}: " . $fileErr->getMessage());
+                        $failedFiles[] = [
+                            'name' => $file->getClientOriginalName(),
+                            'error' => $fileErr->getMessage(),
+                        ];
+                    }
+                }
+
+                if ($isAjax) {
+                    return response()->json([
+                        'success' => $uploadedCount > 0,
+                        'uploaded' => $uploadedCount,
+                        'failed' => count($failedFiles),
+                        'failed_files' => $failedFiles,
+                        'data' => $savedRecords,
+                        'message' => "{$uploadedCount} of {$totalFiles} image(s) processed and saved.",
                     ]);
-
-                    $uploadedCount++;
                 }
 
                 if ($uploadedCount > 0) {
-                    return redirect()->route('office-images.index')->with('success', "{$uploadedCount} office images uploaded successfully.");
+                    $msg = "{$uploadedCount} office image(s) uploaded and saved successfully.";
+                    if (! empty($failedFiles)) {
+                        $names = implode(', ', array_column($failedFiles, 'name'));
+                        $msg .= " (Note: {$names} could not be saved).";
+                    }
+                    return redirect()->route('office-images.index')->with('success', $msg);
+                }
+
+                if (! empty($failedFiles)) {
+                    return back()->withInput()->withErrors(['error' => 'None of the uploaded files could be saved: ' . implode('; ', array_column($failedFiles, 'error'))]);
                 }
             }
 
-            // Single image upload
+            // 2. Single image upload support
             $imagePath = null;
             if ($request->hasFile('image') && $request->file('image')->isValid()) {
                 $imagePath = $this->storeUploadedFile($request->file('image'));
@@ -136,13 +217,20 @@ class OfficeImageController extends Controller
             }
 
             if (! $imagePath) {
+                if ($isAjax) {
+                    return response()->json(['success' => false, 'error' => 'Please select an image file to upload or provide an image path.'], 422);
+                }
                 return back()->withInput()->withErrors(['image' => 'Please select an image file to upload or provide an image path.']);
             }
 
-            OfficeImage::create([
-                'title' => $request->input('title'),
+            $singleTitle = $request->filled('title')
+                ? $request->input('title')
+                : ($request->hasFile('image') ? ucwords(str_replace(['-', '_'], ' ', pathinfo($request->file('image')->getClientOriginalName(), PATHINFO_FILENAME))) : 'Backend Coders India Workplace');
+
+            $singleRecord = OfficeImage::create([
+                'title' => $singleTitle,
                 'caption' => $request->input('caption'),
-                'alt_text' => $request->filled('alt_text') ? $request->input('alt_text') : ($request->input('title') ?: 'Backend Coders India Kanpur Office Workspace'),
+                'alt_text' => $request->filled('alt_text') ? $request->input('alt_text') : "{$singleTitle} - Backend Coders India Kanpur",
                 'image_path' => $imagePath,
                 'category' => $category,
                 'order' => $order,
@@ -150,13 +238,42 @@ class OfficeImageController extends Controller
                 'is_published' => $isPublished,
             ]);
 
+            if ($isAjax) {
+                return response()->json([
+                    'success' => true,
+                    'uploaded' => 1,
+                    'data' => [[
+                        'id' => $singleRecord->id,
+                        'title' => $singleRecord->title,
+                        'image_path' => $singleRecord->image_path,
+                        'image_url' => $singleRecord->image_url,
+                    ]],
+                    'message' => 'Office gallery image added successfully.',
+                ]);
+            }
+
             return redirect()->route('office-images.index')->with('success', 'Office gallery image added successfully.');
         } catch (\Illuminate\Validation\ValidationException $ve) {
+            if ($isAjax) {
+                return response()->json([
+                    'success' => false,
+                    'errors' => $ve->errors(),
+                    'message' => 'Validation failed.',
+                ], 422);
+            }
             throw $ve;
         } catch (\Throwable $e) {
             Log::error('OfficeImageController@store error: ' . $e->getMessage(), [
                 'trace' => $e->getTraceAsString(),
             ]);
+
+            if ($isAjax) {
+                return response()->json([
+                    'success' => false,
+                    'error' => 'Failed to save office image in database: ' . $e->getMessage(),
+                ], 500);
+            }
+
             return back()->withInput()->withErrors(['error' => 'Failed to save office image in database: ' . $e->getMessage()]);
         }
     }
@@ -281,8 +398,9 @@ class OfficeImageController extends Controller
     public function serveFile(string $path)
     {
         $cleanPath = ltrim($path, '/');
+        $base = basename($cleanPath);
 
-        // 1. Check in storage/app/public/
+        // 1. Check in storage/app/public/ disk
         if (Storage::disk('public')->exists($cleanPath)) {
             $fullPath = Storage::disk('public')->path($cleanPath);
             $mime = File::mimeType($fullPath) ?: 'image/jpeg';
@@ -292,18 +410,37 @@ class OfficeImageController extends Controller
             ]);
         }
 
-        // 2. Check in public/assets/Office/
-        $base = basename($cleanPath);
+        // 2. Check in storage/app/public/office_gallery/
+        if (Storage::disk('public')->exists('office_gallery/' . $base)) {
+            $fullPath = Storage::disk('public')->path('office_gallery/' . $base);
+            $mime = File::mimeType($fullPath) ?: 'image/jpeg';
+            return response()->file($fullPath, [
+                'Content-Type' => $mime,
+                'Cache-Control' => 'public, max-age=31536000, immutable',
+            ]);
+        }
+
+        // 3. Direct check in storage_path filesystem
+        $storageDirect = storage_path('app/public/office_gallery/' . $base);
+        if (file_exists($storageDirect)) {
+            $mime = File::mimeType($storageDirect) ?: 'image/jpeg';
+            return response()->file($storageDirect, [
+                'Content-Type' => $mime,
+                'Cache-Control' => 'public, max-age=31536000, immutable',
+            ]);
+        }
+
+        // 4. Check in public/assets/Office/
         if (file_exists(public_path('assets/Office/' . $base))) {
             return response()->file(public_path('assets/Office/' . $base));
         }
 
-        // 3. Check in public/assets/images/
+        // 5. Check in public/assets/images/
         if (file_exists(public_path('assets/images/' . $base))) {
             return response()->file(public_path('assets/images/' . $base));
         }
 
-        // 4. Professional fallback image
+        // 6. Professional fallback image
         if (file_exists(public_path('assets/images/office.jpg'))) {
             return response()->file(public_path('assets/images/office.jpg'), [
                 'Content-Type' => 'image/jpeg',
@@ -316,30 +453,98 @@ class OfficeImageController extends Controller
 
     protected function storeUploadedFile($file): string
     {
-        $extension = $file->getClientOriginalExtension() ?: 'webp';
+        $extension = strtolower($file->getClientOriginalExtension() ?: 'webp');
+        if (! in_array($extension, ['jpg', 'jpeg', 'png', 'webp', 'avif', 'gif'], true)) {
+            $extension = 'jpg';
+        }
+
         $filename = 'office_' . time() . '_' . Str::random(10) . '.' . $extension;
 
-        // 1. Save directly into public/assets/Office/ (always accessible on Hostinger without symlinks)
         $publicDir = public_path('assets/Office');
+        $storageDir = storage_path('app/public/office_gallery');
+
+        // Ensure directories exist with proper write permissions
         if (! is_dir($publicDir)) {
             @mkdir($publicDir, 0755, true);
         }
-
-        try {
-            // Also store to storage disk
-            $file->storeAs('office_gallery', $filename, 'public');
-            $storageFull = storage_path('app/public/office_gallery/' . $filename);
-            if (file_exists($storageFull)) {
-                @copy($storageFull, $publicDir . DIRECTORY_SEPARATOR . $filename);
-            } else {
-                $file->move($publicDir, $filename);
-            }
-        } catch (\Throwable $storageError) {
-            Log::warning('Storage disk put failed, saving directly to public/assets/Office: ' . $storageError->getMessage());
-            $file->move($publicDir, $filename);
+        if (! is_dir($storageDir)) {
+            @mkdir($storageDir, 0755, true);
         }
 
-        return 'assets/Office/' . $filename;
+        $publicTarget = $publicDir . DIRECTORY_SEPARATOR . $filename;
+        $storageTarget = $storageDir . DIRECTORY_SEPARATOR . $filename;
+        $savedToPublic = false;
+        $savedToStorage = false;
+
+        $realPath = null;
+        try {
+            $realPath = $file->getRealPath();
+        } catch (\Throwable $e) {
+            //
+        }
+
+        // 1. Try copying to public/assets/Office
+        if ($realPath && file_exists($realPath)) {
+            try {
+                if (@copy($realPath, $publicTarget)) {
+                    $savedToPublic = true;
+                }
+            } catch (\Throwable $e) {
+                Log::warning("Copy to {$publicTarget} failed: " . $e->getMessage());
+            }
+        }
+
+        // 2. Try copying to storage/app/public/office_gallery
+        if ($realPath && file_exists($realPath)) {
+            try {
+                if (@copy($realPath, $storageTarget)) {
+                    $savedToStorage = true;
+                }
+            } catch (\Throwable $e) {
+                Log::warning("Copy to {$storageTarget} failed: " . $e->getMessage());
+            }
+        }
+
+        // 3. Try standard Laravel storage if not yet in storage
+        if (! $savedToStorage) {
+            try {
+                $stored = $file->storeAs('office_gallery', $filename, 'public');
+                if ($stored && Storage::disk('public')->exists($stored)) {
+                    $savedToStorage = true;
+                }
+            } catch (\Throwable $e) {
+                Log::warning("Storage disk storeAs failed: " . $e->getMessage());
+            }
+        }
+
+        // 4. Sync between directories if one succeeded and the other didn't
+        if ($savedToStorage && ! $savedToPublic && file_exists($storageTarget)) {
+            if (@copy($storageTarget, $publicTarget)) {
+                $savedToPublic = true;
+            }
+        } elseif ($savedToPublic && ! $savedToStorage && file_exists($publicTarget)) {
+            if (@copy($publicTarget, $storageTarget)) {
+                $savedToStorage = true;
+            }
+        }
+
+        // 5. Final fallback: $file->move
+        if (! $savedToPublic && ! $savedToStorage) {
+            try {
+                $file->move($publicDir, $filename);
+                $savedToPublic = true;
+            } catch (\Throwable $e) {
+                Log::error("All storage mechanisms failed for office image: " . $e->getMessage());
+                throw new \RuntimeException('Unable to write uploaded image to disk: ' . $e->getMessage());
+            }
+        }
+
+        // Return most direct public path if physically present
+        if ($savedToPublic && file_exists($publicTarget)) {
+            return 'assets/Office/' . $filename;
+        }
+
+        return 'office_gallery/' . $filename;
     }
 
     private function deleteStoredFile(?string $path): void
