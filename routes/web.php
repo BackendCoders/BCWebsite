@@ -605,6 +605,10 @@ Route::resource('service-details', ServiceDetailController::class);
 Route::resource('pages', PageController::class);
 Route::resource('menu-items', MenuItemController::class);
 Route::post('office-images/seed-defaults', [OfficeImageController::class, 'seedDefaults'])->name('office-images.seed-defaults');
+Route::get('office-images/events/{officeEvent}', [OfficeImageController::class, 'editEvent'])->name('office-images.events.edit');
+Route::put('office-images/events/{officeEvent}', [OfficeImageController::class, 'updateEvent'])->name('office-images.events.update');
+Route::post('office-images/events/{officeEvent}/images', [OfficeImageController::class, 'addEventImages'])->name('office-images.events.add-images');
+Route::delete('office-images/events/{officeEvent}', [OfficeImageController::class, 'destroyEvent'])->name('office-images.events.destroy');
 Route::resource('office-images', OfficeImageController::class);
 Route::post('office-images/{officeImage}/toggle/{field}', [OfficeImageController::class, 'toggle'])->name('office-images.toggle');
 

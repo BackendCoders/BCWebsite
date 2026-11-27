@@ -46,9 +46,11 @@
         'image' => $imageSchemaList,
     ];
 
+    $officeEvents = $officeEvents ?? collect();
+    $groupedEventImageCount = $officeEvents->sum(fn ($ev) => $ev->images->count());
     $totalImages = $images->count();
     $workspaceCount = $workspaceImages->count();
-    $eventCount = $eventImages->count();
+    $eventCount = $eventImages->count() + $groupedEventImageCount;
     $teamCount = $teamImages->count();
 @endphp
 
@@ -704,6 +706,74 @@
                     {{ $eventCount }} Curated Celebrations
                 </div>
             </div>
+
+            @if($officeEvents->isNotEmpty())
+                <div class="space-y-10 mb-12">
+                    @foreach($officeEvents as $ev)
+                        <div class="rounded-3xl border border-slate-200 bg-white p-5 sm:p-7 shadow-sm">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5 pb-3 border-b border-slate-100">
+                                <div>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="rounded-full bg-[#FD5528]/10 px-3 py-1 text-[11px] font-bold text-[#FD5528]">
+                                            {{ $ev->category }}
+                                        </span>
+                                        @if($ev->event_date)
+                                            <span class="text-xs font-semibold text-slate-500">
+                                                {{ $ev->event_date->format('M d, Y') }}
+                                            </span>
+                                        @endif
+                                    </div>
+                                    <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1.5">
+                                        Event: {{ $ev->title }}
+                                    </h3>
+                                    @if($ev->description)
+                                        <p class="text-xs sm:text-sm text-slate-500 mt-1">{{ $ev->description }}</p>
+                                    @endif
+                                </div>
+                                <span class="shrink-0 self-start sm:self-center rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">
+                                    {{ $ev->images->count() }} {{ $ev->images->count() === 1 ? 'Photo' : 'Photos' }}
+                                </span>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                                @foreach($ev->images as $evPhoto)
+                                    <div
+                                        class="gallery-card gallery-card-hover gallery-shimmer group relative overflow-hidden rounded-2xl bg-slate-900 border border-slate-200 shadow-sm cursor-pointer"
+                                        data-full-src="{{ $evPhoto->image_url }}"
+                                        data-title="{{ $evPhoto->title ?: $ev->title }}"
+                                        data-caption="{{ $evPhoto->caption ?: $ev->description }}"
+                                        data-category="{{ $ev->title }}"
+                                        data-alt="{{ $evPhoto->alt_text ?: ($ev->title . ' - Backend Coders India') }}"
+                                        tabindex="0"
+                                        role="button"
+                                    >
+                                        <div class="relative aspect-[16/10] aspect-16-10 w-full overflow-hidden">
+                                            <img
+                                                src="{{ $evPhoto->image_url }}"
+                                                alt="{{ $evPhoto->alt_text ?: ($ev->title . ' - Backend Coders India') }}"
+                                                onerror="this.onerror=null; this.src='{{ asset('assets/images/office.jpg') }}';"
+                                                class="gallery-img-zoom h-full w-full object-cover object-center"
+                                                loading="lazy"
+                                                decoding="async"
+                                            />
+                                            <div class="card-scrim-box">
+                                                <div class="min-w-0 flex-1">
+                                                    <h4 class="font-bold text-sm card-text-title line-clamp-1">
+                                                        {{ $evPhoto->title ?: $ev->title }}
+                                                    </h4>
+                                                </div>
+                                                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FD5528] text-white shadow-md transition duration-300 group-hover:scale-110">
+                                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
 
             <!-- Balanced 3-Column Symmetrical Grid -->
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">

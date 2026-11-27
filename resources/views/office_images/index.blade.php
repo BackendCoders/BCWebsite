@@ -56,6 +56,53 @@
         @endforeach
     </div>
 
+    @if(isset($events) && $events->isNotEmpty())
+        <!-- Event Albums Section -->
+        <div class="space-y-3 rounded-[2rem] border border-orange-200/70 bg-white/85 p-5 shadow-lg">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold uppercase tracking-wider text-slate-800">Event Albums ({{ $events->count() }})</h3>
+                <span class="text-xs text-slate-500">Grouped multi-photo events</span>
+            </div>
+
+            <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                @foreach($events as $ev)
+                    <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 flex flex-col justify-between gap-3">
+                        <div class="space-y-1">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="rounded-full bg-[#FD5528]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#FD5528]">{{ $ev->category }}</span>
+                                <span class="text-[11px] font-semibold text-slate-500">{{ $ev->images_count }} Photo(s)</span>
+                            </div>
+                            <h4 class="font-bold text-sm text-slate-900 truncate">{{ $ev->title }}</h4>
+                            @if($ev->event_date)
+                                <p class="text-[11px] text-slate-500">{{ $ev->event_date->format('M d, Y') }}</p>
+                            @endif
+                        </div>
+
+                        @if($ev->images->isNotEmpty())
+                            <div class="flex items-center gap-1.5 overflow-hidden">
+                                @foreach($ev->images->take(4) as $thumb)
+                                    <img src="{{ $thumb->image_url }}" alt="{{ $thumb->alt_text }}" class="h-11 w-14 rounded-lg object-cover border border-slate-200" loading="lazy">
+                                @endforeach
+                                @if($ev->images->count() > 4)
+                                    <span class="h-11 px-2 rounded-lg bg-slate-200 text-[11px] font-bold text-slate-700 flex items-center justify-center">+{{ $ev->images->count() - 4 }}</span>
+                                @endif
+                            </div>
+                        @endif
+
+                        <div class="flex items-center justify-between pt-2 border-t border-slate-200/80">
+                            <a href="{{ route('office-images.events.edit', $ev) }}" class="text-xs font-semibold text-[#FD5528] hover:underline">Manage &amp; Add Photos &rarr;</a>
+                            <form action="{{ route('office-images.events.destroy', $ev) }}" method="POST" onsubmit="return confirm('Delete event {{ addslashes($ev->title) }} and all its photos?');">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="text-xs font-semibold text-rose-600 hover:text-rose-800">Delete</button>
+                            </form>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
     <!-- Gallery Grid -->
     <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
         @forelse($images as $image)
@@ -95,6 +142,14 @@
                     <div class="text-xs text-slate-400 truncate">
                         <strong>ALT:</strong> {{ $image->alt_text ?: 'N/A' }}
                     </div>
+
+                    @if($image->event)
+                        <div class="text-xs">
+                            <a href="{{ route('office-images.events.edit', $image->event) }}" class="inline-flex items-center gap-1 rounded-lg bg-orange-50 px-2.5 py-1 font-semibold text-[#FD5528] hover:bg-orange-100">
+                                Event: {{ $image->event->title }}
+                            </a>
+                        </div>
+                    @endif
 
                     <div class="flex items-center justify-between border-t border-slate-100 pt-4">
                         <div class="flex items-center gap-2">

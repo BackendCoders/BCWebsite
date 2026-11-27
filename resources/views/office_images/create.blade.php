@@ -47,8 +47,38 @@
             </div>
         </div>
 
+        <!-- Event Grouping Configuration -->
+        <div class="rounded-2xl border border-orange-200/70 bg-orange-50/40 p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <label class="inline-flex items-center gap-2.5 cursor-pointer">
+                    <input type="checkbox" name="create_event" id="create_event" value="1" {{ old('create_event', $selectedEventId ? '1' : '') ? 'checked' : '' }} class="h-4 w-4 rounded text-[#FD5528] focus:ring-[#FD5528]">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-800">Group Photos Under One Event Album</span>
+                </label>
+                <span class="text-[11px] text-slate-500">e.g. Diwali Celebration 2026</span>
+            </div>
+
+            <div class="grid gap-4 md:grid-cols-2">
+                <div>
+                    <label for="office_event_id" class="block text-xs font-semibold text-slate-700">Attach to Existing Event (Optional)</label>
+                    <select name="office_event_id" id="office_event_id" class="mt-1.5 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 shadow-sm focus:border-[#FD5528] focus:ring-[#FD5528]">
+                        <option value="">-- Create New Event (using Title below) --</option>
+                        @foreach($events ?? [] as $ev)
+                            <option value="{{ $ev->id }}" {{ (string) old('office_event_id', $selectedEventId) === (string) $ev->id ? 'selected' : '' }}>
+                                {{ $ev->title }} ({{ $ev->category }}{{ $ev->event_date ? ' • ' . $ev->event_date->format('M d, Y') : '' }})
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label for="event_date" class="block text-xs font-semibold text-slate-700">Event Date (Optional)</label>
+                    <input type="date" name="event_date" id="event_date" value="{{ old('event_date') }}" class="mt-1.5 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 shadow-sm focus:border-[#FD5528] focus:ring-[#FD5528]">
+                </div>
+            </div>
+        </div>
+
         <div>
-            <label for="title" class="block text-xs font-bold uppercase tracking-wider text-slate-700">Photo Title</label>
+            <label for="title" class="block text-xs font-bold uppercase tracking-wider text-slate-700">Event / Photo Title</label>
             <input type="text" name="title" id="title" value="{{ old('title') }}" class="mt-2 block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 shadow-sm focus:border-[#FD5528] focus:ring-[#FD5528]" placeholder="e.g. Engineering Workstation & Dual Display Setup">
             <p class="text-[11px] text-slate-400 mt-1">Leave blank to automatically name each photo from its original filename, or enter a title prefix for batch uploads.</p>
         </div>
@@ -361,6 +391,9 @@ document.addEventListener('DOMContentLoaded', function () {
         let successCount = 0;
         const failedQueue = [];
         const batchSnapshot = [...fileQueue];
+        const createEventChecked = document.getElementById('create_event')?.checked ?? false;
+        const eventDateVal = document.getElementById('event_date')?.value || '';
+        let activeEventId = document.getElementById('office_event_id')?.value || '';
 
         // Render queue rows safely
         batchSnapshot.forEach((file, idx) => {
@@ -414,6 +447,18 @@ document.addEventListener('DOMContentLoaded', function () {
             formData.append('is_featured', isFeatured);
             formData.append('is_published', isPublished);
 
+            if (activeEventId) {
+                formData.append('office_event_id', activeEventId);
+            } else if (createEventChecked || eventDateVal) {
+                formData.append('create_event', '1');
+                if (eventDateVal) {
+                    formData.append('event_date', eventDateVal);
+                }
+                if (titleBase) {
+                    formData.append('event_title', titleBase);
+                }
+            }
+
             if (titleBase) {
                 formData.append('title', batchSnapshot.length > 1 ? `${titleBase} #${i + 1}` : titleBase);
             }
@@ -438,6 +483,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 if (response.ok && data.success) {
                     successCount++;
+                    if (!activeEventId && data.event_id) {
+                        activeEventId = String(data.event_id);
+                    }
                     dot.className = 'h-2 w-2 shrink-0 rounded-full bg-emerald-500 status-dot';
                     badge.className = 'status-badge text-[11px] font-bold text-emerald-600 shrink-0';
                     badge.textContent = '✅ Saved';

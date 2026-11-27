@@ -1065,6 +1065,7 @@ class HomeController extends Controller
         ];
 
         $images = collect();
+        $officeEvents = collect();
 
         try {
             if (\Illuminate\Support\Facades\Schema::hasTable('office_images') && class_exists(\App\Models\OfficeImage::class)) {
@@ -1098,13 +1099,27 @@ class HomeController extends Controller
 
                 $images = \App\Models\OfficeImage::published()->ordered()->get();
             }
+
+            if (\Illuminate\Support\Facades\Schema::hasTable('office_events') && class_exists(\App\Models\OfficeEvent::class)) {
+                $officeEvents = \App\Models\OfficeEvent::published()
+                    ->with(['images' => fn ($q) => $q->published()->ordered()])
+                    ->ordered()
+                    ->get()
+                    ->filter(fn ($ev) => $ev->images->isNotEmpty())
+                    ->values();
+            }
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('Office gallery DB fetch fallback: ' . $e->getMessage());
         }
 
-        $workspaceInDb = $images->filter(fn ($img) => in_array($img->category, ['Workspace & Infrastructure', 'Office Interior'], true));
-        $eventInDb = $images->filter(fn ($img) => in_array($img->category, ['Company Activities', 'Meeting & Collaboration'], true));
-        $teamInDb = $images->filter(fn ($img) => $img->category === 'Team & People');
+        // Standalone (non-event-grouped) images for the curated bento & category grids
+        $standaloneImages = $officeEvents->isNotEmpty()
+            ? $images->filter(fn ($img) => empty($img->office_event_id))
+            : $images;
+
+        $workspaceInDb = $standaloneImages->filter(fn ($img) => in_array($img->category, ['Workspace & Infrastructure', 'Office Interior'], true));
+        $eventInDb = $standaloneImages->filter(fn ($img) => in_array($img->category, ['Company Activities', 'Meeting & Collaboration'], true));
+        $teamInDb = $standaloneImages->filter(fn ($img) => $img->category === 'Team & People');
 
         if ($images->isEmpty() || $workspaceInDb->count() < 8 || $eventInDb->count() < 6 || $teamInDb->count() < 5) {
             $images = collect($defaultImages)->map(function ($item) {
@@ -1121,7 +1136,7 @@ class HomeController extends Controller
 
         $featuredImage = $workspaceImages->firstWhere('is_featured', true) ?? $workspaceImages->first();
 
-        return view('frontend.office_gallery', compact('page', 'images', 'workspaceImages', 'eventImages', 'teamImages', 'featuredImage'));
+        return view('frontend.office_gallery', compact('page', 'images', 'officeEvents', 'workspaceImages', 'eventImages', 'teamImages', 'featuredImage'));
     }
 
     /**

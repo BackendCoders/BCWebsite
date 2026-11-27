@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\OfficeEvent;
 use App\Models\OfficeImage;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -443,5 +444,96 @@ class OfficeGalleryTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('Office Interior');
         $response->assertSee('All Categories');
+    }
+
+    public function test_admin_can_create_one_event_with_multiple_images_and_display_on_public_gallery(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $files = [];
+        for ($i = 1; $i <= 5; $i++) {
+            $files[] = UploadedFile::fake()->create("diwali_moment_{$i}.jpg", 120, 'image/jpeg');
+        }
+
+        $response = $this->actingAs($admin)->post('/office-images', [
+            'create_event' => '1',
+            'event_title' => 'Diwali Celebration 2026',
+            'event_date' => '2026-10-20',
+            'category' => 'Company Activities',
+            'title' => 'Diwali Celebration 2026',
+            'caption' => 'Festival lights and team celebration in Kanpur',
+            'order' => 1,
+            'is_published' => '1',
+            'images' => $files,
+        ]);
+
+        $event = OfficeEvent::where('title', 'Diwali Celebration 2026')->first();
+        $this->assertNotNull($event);
+        $this->assertEquals(1, OfficeEvent::where('title', 'Diwali Celebration 2026')->count());
+        $this->assertEquals(5, $event->images()->count());
+        $response->assertRedirect(route('office-images.events.edit', $event));
+
+        // Verify public gallery renders the grouped event and all its images
+        $publicResponse = $this->get('/office-gallery');
+        $publicResponse->assertStatus(200);
+        $publicResponse->assertSee('Event: Diwali Celebration 2026');
+        $publicResponse->assertSee('5 Photos');
+    }
+
+    public function test_admin_can_manage_event_add_more_images_and_delete_single_image_safely(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        // First AJAX request creates the event and returns event_id
+        $res1 = $this->actingAs($admin)->postJson('/office-images', [
+            'create_event' => '1',
+            'event_title' => 'Annual Hackathon 2026',
+            'event_date' => '2026-11-15',
+            'category' => 'Company Activities',
+            'title' => 'Hackathon Kickoff',
+            'is_published' => '1',
+            'images' => [UploadedFile::fake()->create('hack1.png', 100, 'image/png')],
+        ]);
+
+        $res1->assertStatus(200)->assertJson(['success' => true]);
+        $eventId = $res1->json('event_id');
+        $this->assertNotNull($eventId);
+
+        // Second AJAX request attaches to existing event_id
+        $res2 = $this->actingAs($admin)->postJson('/office-images', [
+            'office_event_id' => $eventId,
+            'category' => 'Company Activities',
+            'title' => 'Hackathon Demo',
+            'is_published' => '1',
+            'images' => [UploadedFile::fake()->create('hack2.webp', 100, 'image/webp')],
+        ]);
+        $res2->assertStatus(200)->assertJson(['success' => true, 'event_id' => $eventId]);
+
+        $event = OfficeEvent::findOrFail($eventId);
+        $this->assertEquals(2, $event->images()->count());
+
+        // Update event metadata
+        $this->actingAs($admin)->put(route('office-images.events.update', $event), [
+            'title' => 'Annual Hackathon 2026 Updated',
+            'category' => 'Team & People',
+            'event_date' => '2026-11-16',
+            'is_published' => '1',
+        ])->assertRedirect(route('office-images.events.edit', $event));
+
+        $event->refresh();
+        $this->assertEquals('Annual Hackathon 2026 Updated', $event->title);
+        $this->assertEquals('Team & People', $event->images()->first()->category);
+
+        // Delete one individual image — event & other image must survive
+        $firstImage = $event->images()->first();
+        $this->actingAs($admin)->delete(route('office-images.destroy', $firstImage));
+        $this->assertDatabaseHas('office_events', ['id' => $event->id]);
+        $this->assertEquals(1, $event->images()->count());
+
+        // Delete entire event — removes remaining child image too
+        $this->actingAs($admin)->delete(route('office-images.events.destroy', $event))
+            ->assertRedirect(route('office-images.index'));
+        $this->assertDatabaseMissing('office_events', ['id' => $event->id]);
+        $this->assertEquals(0, OfficeImage::where('office_event_id', $event->id)->count());
     }
 }

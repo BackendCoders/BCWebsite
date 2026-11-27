@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
 
 class OfficeImage extends Model
@@ -20,6 +21,7 @@ class OfficeImage extends Model
     ];
 
     protected $fillable = [
+        'office_event_id',
         'title',
         'caption',
         'alt_text',
@@ -29,6 +31,11 @@ class OfficeImage extends Model
         'is_featured',
         'is_published',
     ];
+
+    public function event(): BelongsTo
+    {
+        return $this->belongsTo(OfficeEvent::class, 'office_event_id');
+    }
 
     protected $casts = [
         'is_featured' => 'boolean',

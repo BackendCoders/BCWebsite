@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\OfficeEvent;
 use App\Models\OfficeImage;
 use Database\Seeders\OfficeImageSeeder;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -21,13 +23,18 @@ class OfficeImageController extends Controller
         $perPage = max(1, min(100, (int) $request->input('per_page', 24)));
         $categoryCounts = [];
         $totalCount = 0;
+        $events = collect();
 
         try {
             if (! $this->ensureTableExists()) {
                 $images = new LengthAwarePaginator([], 0, $perPage);
                 $categories = OfficeImage::CATEGORIES;
-                return view('office_images.index', compact('images', 'categories', 'categoryCounts', 'totalCount'))
+                return view('office_images.index', compact('images', 'categories', 'categoryCounts', 'totalCount', 'events'))
                     ->with('warning', 'The office_images database table has not been migrated yet. Please run: php artisan migrate');
+            }
+
+            if (Schema::hasTable('office_events')) {
+                $events = OfficeEvent::with('images')->withCount('images')->ordered()->get();
             }
 
             // Real-time category counts
@@ -38,7 +45,7 @@ class OfficeImageController extends Controller
             $categoryCounts = $counts;
             $totalCount = (int) OfficeImage::count();
 
-            $query = OfficeImage::query();
+            $query = OfficeImage::with('event');
 
             if ($request->filled('category')) {
                 $query->where('category', $request->input('category'));
@@ -62,7 +69,7 @@ class OfficeImageController extends Controller
 
         $categories = OfficeImage::CATEGORIES;
 
-        return view('office_images.index', compact('images', 'categories', 'categoryCounts', 'totalCount'));
+        return view('office_images.index', compact('images', 'categories', 'categoryCounts', 'totalCount', 'events'));
     }
 
     public function show(OfficeImage $officeImage)
@@ -70,10 +77,14 @@ class OfficeImageController extends Controller
         return redirect()->route('office-images.edit', $officeImage);
     }
 
-    public function create()
+    public function create(Request $request)
     {
+        $this->ensureTableExists();
         $categories = OfficeImage::CATEGORIES;
-        return view('office_images.create', compact('categories'));
+        $events = Schema::hasTable('office_events') ? OfficeEvent::ordered()->get() : collect();
+        $selectedEventId = $request->integer('event_id') ?: null;
+
+        return view('office_images.create', compact('categories', 'events', 'selectedEventId'));
     }
 
     public function store(Request $request)
@@ -100,6 +111,10 @@ class OfficeImageController extends Controller
 
             $request->validate([
                 'category' => ['required', 'string', Rule::in(OfficeImage::CATEGORIES)],
+                'office_event_id' => 'nullable|integer|exists:office_events,id',
+                'create_event' => 'nullable|boolean',
+                'event_title' => 'nullable|string|max:255',
+                'event_date' => 'nullable|date',
                 'title' => 'nullable|string|max:255',
                 'caption' => 'nullable|string|max:1000',
                 'alt_text' => 'nullable|string|max:255',
@@ -117,9 +132,31 @@ class OfficeImageController extends Controller
             $isFeatured = $request->boolean('is_featured');
             $isPublished = $request->has('is_published') ? $request->boolean('is_published') : true;
 
+            $event = null;
+            if (Schema::hasTable('office_events')) {
+                if ($request->filled('office_event_id')) {
+                    $event = OfficeEvent::find($request->integer('office_event_id'));
+                } elseif ($request->boolean('create_event') || $request->filled('event_date')) {
+                    $eventTitle = trim((string) ($request->input('event_title') ?: $request->input('title')));
+                    if ($eventTitle === '') {
+                        $eventTitle = $category . ' - ' . ($request->input('event_date') ?: now()->format('M d, Y'));
+                    }
+                    $event = OfficeEvent::create([
+                        'title' => $eventTitle,
+                        'category' => $category,
+                        'event_date' => $request->input('event_date') ?: null,
+                        'description' => $request->input('caption'),
+                        'order' => $order,
+                        'is_featured' => $isFeatured,
+                        'is_published' => $isPublished,
+                    ]);
+                }
+            }
+
             $uploadedCount = 0;
             $failedFiles = [];
             $savedRecords = [];
+            $newlyStoredPaths = [];
 
             // 1. Multiple images upload support
             if ($request->hasFile('images')) {
@@ -140,8 +177,10 @@ class OfficeImageController extends Controller
                         continue;
                     }
 
+                    $path = null;
                     try {
                         $path = $this->storeUploadedFile($file);
+                        $newlyStoredPaths[] = $path;
                         $origName = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
 
                         // If user entered a title, distinguish subsequent files nicely (#2, #3...)
@@ -155,19 +194,23 @@ class OfficeImageController extends Controller
                             ? $request->input('alt_text')
                             : "{$itemTitle} - Backend Coders India Kanpur";
 
-                        $record = OfficeImage::create([
-                            'title' => $itemTitle,
-                            'caption' => $request->input('caption'),
-                            'alt_text' => $itemAlt,
-                            'image_path' => $path,
-                            'category' => $category,
-                            'order' => $order++,
-                            'is_featured' => $isFeatured,
-                            'is_published' => $isPublished,
-                        ]);
+                        $record = DB::transaction(function () use ($event, $itemTitle, $request, $itemAlt, $path, $category, &$order, $isFeatured, $isPublished) {
+                            return OfficeImage::create([
+                                'office_event_id' => $event?->id,
+                                'title' => $itemTitle,
+                                'caption' => $request->input('caption'),
+                                'alt_text' => $itemAlt,
+                                'image_path' => $path,
+                                'category' => $event ? $event->category : $category,
+                                'order' => $order++,
+                                'is_featured' => $isFeatured,
+                                'is_published' => $isPublished,
+                            ]);
+                        });
 
                         $savedRecords[] = [
                             'id' => $record->id,
+                            'office_event_id' => $record->office_event_id,
                             'title' => $record->title,
                             'image_path' => $record->image_path,
                             'image_url' => $record->image_url,
@@ -175,6 +218,9 @@ class OfficeImageController extends Controller
 
                         $uploadedCount++;
                     } catch (\Throwable $fileErr) {
+                        if ($path) {
+                            $this->deleteStoredFile($path);
+                        }
                         Log::error("Failed saving individual office gallery file {$file->getClientOriginalName()}: " . $fileErr->getMessage());
                         $failedFiles[] = [
                             'name' => $file->getClientOriginalName(),
@@ -186,6 +232,7 @@ class OfficeImageController extends Controller
                 if ($isAjax) {
                     return response()->json([
                         'success' => $uploadedCount > 0,
+                        'event_id' => $event?->id,
                         'uploaded' => $uploadedCount,
                         'failed' => count($failedFiles),
                         'failed_files' => $failedFiles,
@@ -199,6 +246,9 @@ class OfficeImageController extends Controller
                     if (! empty($failedFiles)) {
                         $names = implode(', ', array_column($failedFiles, 'name'));
                         $msg .= " (Note: {$names} could not be saved).";
+                    }
+                    if ($event) {
+                        return redirect()->route('office-images.events.edit', $event)->with('success', $msg);
                     }
                     return redirect()->route('office-images.index')->with('success', $msg);
                 }
@@ -334,13 +384,94 @@ class OfficeImageController extends Controller
     public function destroy(OfficeImage $officeImage)
     {
         try {
+            $eventId = $officeImage->office_event_id;
             $this->deleteStoredFile($officeImage->image_path);
             $officeImage->delete();
+
+            if ($eventId && str_contains((string) url()->previous(), '/office-images/events/')) {
+                return redirect()->route('office-images.events.edit', $eventId)->with('success', 'Image removed from event successfully.');
+            }
 
             return redirect()->route('office-images.index')->with('success', 'Office image deleted successfully.');
         } catch (\Throwable $e) {
             Log::error('OfficeImageController@destroy error: ' . $e->getMessage());
             return back()->withErrors(['error' => 'Failed to delete office image: ' . $e->getMessage()]);
+        }
+    }
+
+    public function editEvent(OfficeEvent $officeEvent)
+    {
+        $officeEvent->load('images');
+        $categories = OfficeImage::CATEGORIES;
+
+        return view('office_images.edit_event', compact('officeEvent', 'categories'));
+    }
+
+    public function updateEvent(Request $request, OfficeEvent $officeEvent)
+    {
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'category' => ['required', 'string', Rule::in(OfficeImage::CATEGORIES)],
+            'event_date' => 'nullable|date',
+            'description' => 'nullable|string|max:2000',
+            'order' => 'nullable|integer',
+            'is_featured' => 'nullable|boolean',
+            'is_published' => 'nullable|boolean',
+        ]);
+
+        try {
+            DB::transaction(function () use ($officeEvent, $validated, $request) {
+                $officeEvent->update([
+                    'title' => $validated['title'],
+                    'category' => $validated['category'],
+                    'event_date' => $validated['event_date'] ?? null,
+                    'description' => $validated['description'] ?? null,
+                    'order' => (int) ($validated['order'] ?? 0),
+                    'is_featured' => $request->boolean('is_featured'),
+                    'is_published' => $request->has('is_published') ? $request->boolean('is_published') : true,
+                ]);
+
+                // Keep child images' category in sync with their parent event
+                $officeEvent->images()->update([
+                    'category' => $validated['category'],
+                ]);
+            });
+
+            return redirect()->route('office-images.events.edit', $officeEvent)->with('success', 'Event details updated successfully.');
+        } catch (\Throwable $e) {
+            Log::error('OfficeImageController@updateEvent error: ' . $e->getMessage());
+            return back()->withInput()->withErrors(['error' => 'Failed to update event: ' . $e->getMessage()]);
+        }
+    }
+
+    public function addEventImages(Request $request, OfficeEvent $officeEvent)
+    {
+        $request->merge([
+            'office_event_id' => $officeEvent->id,
+            'category' => $officeEvent->category,
+        ]);
+
+        return $this->store($request);
+    }
+
+    public function destroyEvent(OfficeEvent $officeEvent)
+    {
+        try {
+            $officeEvent->load('images');
+
+            DB::transaction(function () use ($officeEvent) {
+                foreach ($officeEvent->images as $img) {
+                    $this->deleteStoredFile($img->image_path);
+                    $img->delete();
+                }
+
+                $officeEvent->delete();
+            });
+
+            return redirect()->route('office-images.index')->with('success', 'Event and all its associated images deleted successfully.');
+        } catch (\Throwable $e) {
+            Log::error('OfficeImageController@destroyEvent error: ' . $e->getMessage());
+            return back()->withErrors(['error' => 'Failed to delete event: ' . $e->getMessage()]);
         }
     }
 
@@ -378,19 +509,23 @@ class OfficeImageController extends Controller
     protected function ensureTableExists(): bool
     {
         try {
-            if (Schema::hasTable('office_images')) {
-                return true;
+            if (! Schema::hasTable('office_images')) {
+                Artisan::call('migrate', [
+                    '--path' => 'database/migrations/2026_11_17_100000_create_office_images_table.php',
+                    '--force' => true,
+                ]);
             }
 
-            // Attempt auto-migration on production if table is not yet present
-            Artisan::call('migrate', [
-                '--path' => 'database/migrations/2026_11_17_100000_create_office_images_table.php',
-                '--force' => true,
-            ]);
+            if (! Schema::hasTable('office_events') || ! Schema::hasColumn('office_images', 'office_event_id')) {
+                Artisan::call('migrate', [
+                    '--path' => 'database/migrations/2026_11_27_000000_create_office_events_table.php',
+                    '--force' => true,
+                ]);
+            }
 
             return Schema::hasTable('office_images');
         } catch (\Throwable $e) {
-            Log::error('Auto-migration for office_images failed: ' . $e->getMessage());
+            Log::error('Auto-migration for office_images/office_events failed: ' . $e->getMessage());
             return false;
         }
     }
