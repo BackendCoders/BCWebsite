@@ -106,7 +106,7 @@ class OfficeImageController extends Controller
                 'order' => 'nullable|integer',
                 'is_featured' => 'nullable|boolean',
                 'is_published' => 'nullable|boolean',
-                'images' => 'nullable|array',
+                'images' => 'nullable|array|max:30',
                 'images.*' => 'nullable|file|mimes:jpeg,png,jpg,webp,avif,gif|max:15360',
                 'image' => 'nullable|file|mimes:jpeg,png,jpg,webp,avif,gif|max:15360',
                 'manual_path' => 'nullable|string|max:255',
@@ -453,7 +453,14 @@ class OfficeImageController extends Controller
 
     protected function storeUploadedFile($file): string
     {
-        $extension = strtolower($file->getClientOriginalExtension() ?: 'webp');
+        $guessed = null;
+        try {
+            $guessed = $file->guessExtension();
+        } catch (\Throwable $e) {
+            // Fallback to client extension if finfo/mime guessing is unavailable
+        }
+
+        $extension = strtolower($guessed ?: $file->getClientOriginalExtension() ?: 'webp');
         if (! in_array($extension, ['jpg', 'jpeg', 'png', 'webp', 'avif', 'gif'], true)) {
             $extension = 'jpg';
         }
