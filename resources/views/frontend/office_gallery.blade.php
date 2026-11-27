@@ -708,69 +708,77 @@
             </div>
 
             @if($officeEvents->isNotEmpty())
-                <div class="space-y-10 mb-12">
+                <div class="space-y-8 mb-12">
                     @foreach($officeEvents as $ev)
-                        <div class="rounded-3xl border border-slate-200 bg-white p-5 sm:p-7 shadow-sm">
-                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5 pb-3 border-b border-slate-100">
-                                <div>
-                                    <div class="flex flex-wrap items-center gap-2">
-                                        <span class="rounded-full bg-[#FD5528]/10 px-3 py-1 text-[11px] font-bold text-[#FD5528]">
-                                            {{ $ev->category }}
-                                        </span>
-                                        @if($ev->event_date)
-                                            <span class="text-xs font-semibold text-slate-500">
-                                                {{ $ev->event_date->format('M d, Y') }}
-                                            </span>
-                                        @endif
-                                    </div>
-                                    <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1.5">
-                                        Event: {{ $ev->title }}
-                                    </h3>
-                                    @if($ev->description)
-                                        <p class="text-xs sm:text-sm text-slate-500 mt-1">{{ $ev->description }}</p>
-                                    @endif
-                                </div>
-                                <span class="shrink-0 self-start sm:self-center rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">
-                                    {{ $ev->images->count() }} {{ $ev->images->count() === 1 ? 'Photo' : 'Photos' }}
-                                </span>
-                            </div>
+                        @php
+                            $coverPhoto = $ev->images->first();
+                            $eventGalleryPayload = $ev->images->map(function ($img) use ($ev) {
+                                return [
+                                    'src' => $img->image_url,
+                                    'title' => $img->title ?: $ev->title,
+                                    'caption' => $img->caption ?: ($ev->description ?? ''),
+                                    'category' => $ev->title,
+                                    'alt' => $img->alt_text ?: ($ev->title . ' - Backend Coders India'),
+                                ];
+                            })->values();
+                        @endphp
+                        @if($coverPhoto)
+                            <div
+                                class="event-cover-card gallery-card-hover gallery-shimmer group relative mx-auto max-w-4xl overflow-hidden rounded-3xl bg-slate-900 border border-slate-200 shadow-lg cursor-pointer"
+                                data-event-images='@json($eventGalleryPayload)'
+                                tabindex="0"
+                                role="button"
+                                aria-label="Open {{ $ev->title }} gallery ({{ $ev->images->count() }} {{ $ev->images->count() === 1 ? 'Photo' : 'Photos' }})"
+                            >
+                                <div class="relative aspect-[16/9] w-full overflow-hidden">
+                                    <img
+                                        src="{{ $coverPhoto->image_url }}"
+                                        alt="{{ $coverPhoto->alt_text ?: ($ev->title . ' - Backend Coders India') }}"
+                                        onerror="this.onerror=null; this.src='{{ asset('assets/images/office.jpg') }}';"
+                                        class="gallery-img-zoom h-full w-full object-cover object-center"
+                                        loading="lazy"
+                                        decoding="async"
+                                    />
+                                    <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/25 to-transparent"></div>
 
-                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                                @foreach($ev->images as $evPhoto)
-                                    <div
-                                        class="gallery-card gallery-card-hover gallery-shimmer group relative overflow-hidden rounded-2xl bg-slate-900 border border-slate-200 shadow-sm cursor-pointer"
-                                        data-full-src="{{ $evPhoto->image_url }}"
-                                        data-title="{{ $evPhoto->title ?: $ev->title }}"
-                                        data-caption="{{ $evPhoto->caption ?: $ev->description }}"
-                                        data-category="{{ $ev->title }}"
-                                        data-alt="{{ $evPhoto->alt_text ?: ($ev->title . ' - Backend Coders India') }}"
-                                        tabindex="0"
-                                        role="button"
-                                    >
-                                        <div class="relative aspect-[16/10] aspect-16-10 w-full overflow-hidden">
-                                            <img
-                                                src="{{ $evPhoto->image_url }}"
-                                                alt="{{ $evPhoto->alt_text ?: ($ev->title . ' - Backend Coders India') }}"
-                                                onerror="this.onerror=null; this.src='{{ asset('assets/images/office.jpg') }}';"
-                                                class="gallery-img-zoom h-full w-full object-cover object-center"
-                                                loading="lazy"
-                                                decoding="async"
-                                            />
-                                            <div class="card-scrim-box">
-                                                <div class="min-w-0 flex-1">
-                                                    <h4 class="font-bold text-sm card-text-title line-clamp-1">
-                                                        {{ $evPhoto->title ?: $ev->title }}
-                                                    </h4>
-                                                </div>
-                                                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FD5528] text-white shadow-md transition duration-300 group-hover:scale-110">
-                                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-                                                </div>
-                                            </div>
+                                    <!-- Top Badges -->
+                                    <div class="absolute top-4 left-4 right-4 z-10 flex flex-wrap items-center justify-between gap-2">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <span class="rounded-full bg-[#FD5528] px-3 py-1 text-[11px] font-bold text-white shadow">
+                                                {{ $ev->category }}
+                                            </span>
+                                            @if($ev->event_date)
+                                                <span class="rounded-full bg-slate-900/75 backdrop-blur-md px-3 py-1 text-[11px] font-semibold text-slate-100 border border-white/15">
+                                                    {{ $ev->event_date->format('M d, Y') }}
+                                                </span>
+                                            @endif
+                                        </div>
+                                        <span class="inline-flex items-center gap-1.5 rounded-full bg-slate-900/80 backdrop-blur-md px-3.5 py-1 text-xs font-bold text-white border border-white/20 shadow">
+                                            <svg class="h-3.5 w-3.5 text-[#FD5528]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                                            {{ $ev->images->count() }} {{ $ev->images->count() === 1 ? 'Photo' : 'Photos' }}
+                                        </span>
+                                    </div>
+
+                                    <!-- Bottom Info Overlay -->
+                                    <div class="card-scrim-box">
+                                        <div class="min-w-0 flex-1">
+                                            <h3 class="font-extrabold text-lg sm:text-2xl card-text-title line-clamp-1">
+                                                {{ $ev->title }}
+                                            </h3>
+                                            @if($ev->description)
+                                                <p class="text-xs sm:text-sm card-text-desc mt-1 line-clamp-2">
+                                                    {{ $ev->description }}
+                                                </p>
+                                            @endif
+                                        </div>
+                                        <div class="flex items-center gap-2 shrink-0 rounded-full bg-[#FD5528] px-4 py-2 text-xs font-bold text-white shadow-lg transition duration-300 group-hover:scale-105">
+                                            <span>View Gallery</span>
+                                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
                                         </div>
                                     </div>
-                                @endforeach
+                                </div>
                             </div>
-                        </div>
+                        @endif
                     @endforeach
                 </div>
             @endif
@@ -972,8 +980,9 @@
         </svg>
     </button>
 
-    <!-- Bottom Caption Chrome -->
+    <!-- Bottom Caption & Thumbnail Strip Chrome -->
     <div class="lb-chrome-bottom">
+        <div id="lbThumbStrip" class="hidden mb-3 flex items-center justify-start sm:justify-center gap-2 overflow-x-auto max-w-full px-2 py-1"></div>
         <h3 id="lbTitle" class="text-base sm:text-lg font-bold text-white tracking-tight line-clamp-1 max-w-3xl card-text-title"></h3>
         <p id="lbCaption" class="mt-1.5 text-xs sm:text-sm text-slate-100 max-w-2xl line-clamp-2 card-text-desc"></p>
         <div class="text-[11px] text-slate-400 mt-2 hidden sm:flex items-center gap-2">
@@ -1040,6 +1049,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const lbPrev = document.getElementById("lbPrev");
     const lbNext = document.getElementById("lbNext");
     const lbStage = document.getElementById("lbStage");
+    const lbThumbStrip = document.getElementById("lbThumbStrip");
 
     // Move lightbox to document.body to break out of any container stacking context
     if (lightbox && lightbox.parentElement !== document.body) {
@@ -1047,20 +1057,72 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     const cards = Array.from(document.querySelectorAll(".gallery-card"));
+    const cardItems = cards.map(card => ({
+        src: card.getAttribute("data-full-src"),
+        title: card.getAttribute("data-title") || "",
+        category: card.getAttribute("data-category") || "Office Gallery",
+        alt: card.getAttribute("data-alt") || "",
+        caption: card.getAttribute("data-caption") || card.getAttribute("data-alt") || ""
+    }));
+    const eventCoverCards = Array.from(document.querySelectorAll(".event-cover-card"));
+
+    let activeItems = cardItems;
     let currentIndex = 0;
 
-    function openLightbox(index) {
-        if (!cards.length) return;
-        if (index < 0) index = cards.length - 1;
-        if (index >= cards.length) index = 0;
+    function renderThumbnails() {
+        if (!lbThumbStrip) return;
+        if (!activeItems || activeItems.length <= 1) {
+            lbThumbStrip.classList.add("hidden");
+            lbThumbStrip.innerHTML = "";
+            return;
+        }
+
+        lbThumbStrip.innerHTML = "";
+        lbThumbStrip.classList.remove("hidden");
+
+        activeItems.forEach((item, idx) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.setAttribute("aria-label", `View photo ${idx + 1} of ${activeItems.length}`);
+            btn.className = "shrink-0 rounded-lg overflow-hidden border-2 transition-all focus:outline-none " +
+                (idx === currentIndex
+                    ? "border-[#FD5528] ring-2 ring-[#FD5528]/50 scale-105 opacity-100"
+                    : "border-white/25 opacity-60 hover:opacity-100");
+
+            const thumbImg = document.createElement("img");
+            thumbImg.src = item.src;
+            thumbImg.alt = item.alt || item.title;
+            thumbImg.className = "h-12 w-16 sm:h-14 sm:w-20 object-cover";
+            thumbImg.loading = "lazy";
+
+            btn.appendChild(thumbImg);
+            btn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                openLightbox(idx, activeItems);
+            });
+
+            lbThumbStrip.appendChild(btn);
+            if (idx === currentIndex) {
+                btn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+            }
+        });
+    }
+
+    function openLightbox(index, items = activeItems) {
+        if (!items || !items.length) return;
+        activeItems = items;
+        if (index < 0) index = activeItems.length - 1;
+        if (index >= activeItems.length) index = 0;
         currentIndex = index;
 
-        const card = cards[currentIndex];
-        const src = card.getAttribute("data-full-src");
-        const title = card.getAttribute("data-title") || "";
-        const cat = card.getAttribute("data-category") || "Office Gallery";
-        const alt = card.getAttribute("data-alt") || "";
-        const caption = card.getAttribute("data-caption") || alt;
+        const item = activeItems[currentIndex];
+        const src = item.src;
+        const title = item.title || "";
+        const cat = item.category || "Office Gallery";
+        const alt = item.alt || "";
+        const caption = item.caption || alt;
+
+        renderThumbnails();
 
         // Subtle quick transition
         lbImg.style.opacity = "0.3";
@@ -1073,7 +1135,7 @@ document.addEventListener("DOMContentLoaded", function () {
             lbTitle.textContent = title;
             lbCaption.textContent = caption;
             lbCategory.textContent = cat;
-            lbCounter.textContent = (currentIndex + 1) + " / " + cards.length;
+            lbCounter.textContent = (currentIndex + 1) + " / " + activeItems.length;
             requestAnimationFrame(() => {
                 lbImg.style.opacity = "1";
                 lbImg.style.transform = "scale(1)";
@@ -1085,7 +1147,7 @@ document.addEventListener("DOMContentLoaded", function () {
             lbTitle.textContent = title;
             lbCaption.textContent = caption;
             lbCategory.textContent = cat;
-            lbCounter.textContent = (currentIndex + 1) + " / " + cards.length;
+            lbCounter.textContent = (currentIndex + 1) + " / " + activeItems.length;
             lbImg.style.opacity = "1";
             lbImg.style.transform = "scale(1)";
         };
@@ -1101,16 +1163,37 @@ document.addEventListener("DOMContentLoaded", function () {
         setTimeout(() => {
             if (!lightbox.classList.contains("lb-active")) {
                 lbImg.src = "";
+                if (lbThumbStrip) lbThumbStrip.innerHTML = "";
             }
         }, 250);
     }
 
     cards.forEach((card, idx) => {
-        card.addEventListener("click", () => openLightbox(idx));
+        card.addEventListener("click", () => openLightbox(idx, cardItems));
         card.addEventListener("keydown", (e) => {
             if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
-                openLightbox(idx);
+                openLightbox(idx, cardItems);
+            }
+        });
+    });
+
+    eventCoverCards.forEach((card) => {
+        const openEventGallery = () => {
+            try {
+                const payload = JSON.parse(card.getAttribute("data-event-images") || "[]");
+                if (payload.length) {
+                    openLightbox(0, payload);
+                }
+            } catch (err) {
+                console.error("Failed to parse event images:", err);
+            }
+        };
+        card.addEventListener("click", openEventGallery);
+        card.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                openEventGallery();
             }
         });
     });

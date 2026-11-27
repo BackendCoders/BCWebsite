@@ -473,11 +473,13 @@ class OfficeGalleryTest extends TestCase
         $this->assertEquals(5, $event->images()->count());
         $response->assertRedirect(route('office-images.events.edit', $event));
 
-        // Verify public gallery renders the grouped event and all its images
+        // Verify public gallery renders one cover card for the event with all 5 photos in its interactive viewer payload
         $publicResponse = $this->get('/office-gallery');
         $publicResponse->assertStatus(200);
-        $publicResponse->assertSee('Event: Diwali Celebration 2026');
+        $publicResponse->assertSee('Diwali Celebration 2026');
         $publicResponse->assertSee('5 Photos');
+        $publicResponse->assertSee('data-event-images');
+        $publicResponse->assertSee('View Gallery');
     }
 
     public function test_admin_can_manage_event_add_more_images_and_delete_single_image_safely(): void
