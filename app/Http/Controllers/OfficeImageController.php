@@ -446,9 +446,12 @@ class OfficeImageController extends Controller
 
     public function addEventImages(Request $request, OfficeEvent $officeEvent)
     {
+        $nextOrder = ($officeEvent->images()->max('order') ?? -1) + 1;
+
         $request->merge([
             'office_event_id' => $officeEvent->id,
             'category' => $officeEvent->category,
+            'order' => $request->input('order', $nextOrder),
         ]);
 
         return $this->store($request);

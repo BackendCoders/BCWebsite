@@ -712,20 +712,17 @@
                     @foreach($officeEvents as $ev)
                         @php
                             $coverPhoto = $ev->images->first();
-                            $eventGalleryPayload = $ev->images->map(function ($img) use ($ev) {
-                                return [
-                                    'src' => $img->image_url,
-                                    'title' => $img->title ?: $ev->title,
-                                    'caption' => $img->caption ?: ($ev->description ?? ''),
-                                    'category' => $ev->title,
-                                    'alt' => $img->alt_text ?: ($ev->title . ' - Backend Coders India'),
-                                ];
-                            })->values();
                         @endphp
                         @if($coverPhoto)
                             <div
                                 class="event-cover-card gallery-card-hover gallery-shimmer group relative w-full overflow-hidden rounded-3xl bg-slate-900 border border-slate-200 shadow-lg cursor-pointer"
-                                data-event-images='@json($eventGalleryPayload)'
+                                data-event-id="{{ $ev->id }}"
+                                data-event-url="{{ route('frontend.office_gallery.event_images', $ev) }}"
+                                data-cover-src="{{ $coverPhoto->image_url }}"
+                                data-title="{{ $ev->title }}"
+                                data-caption="{{ $ev->description ?? '' }}"
+                                data-category="{{ $ev->category }}"
+                                data-alt="{{ $coverPhoto->alt_text ?: ($ev->title . ' - Backend Coders India') }}"
                                 tabindex="0"
                                 role="button"
                                 aria-label="Open {{ $ev->title }} gallery ({{ $ev->images->count() }} {{ $ev->images->count() === 1 ? 'Photo' : 'Photos' }})"
@@ -1178,24 +1175,78 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
-    eventCoverCards.forEach((card) => {
-        const openEventGallery = () => {
-            try {
-                const payload = JSON.parse(card.getAttribute("data-event-images") || "[]");
-                if (payload.length) {
-                    openLightbox(0, payload);
-                }
-            } catch (err) {
-                console.error("Failed to parse event images:", err);
-            }
+    const eventGalleryCache = new Map();
+
+    async function loadAndOpenEventGallery(card) {
+        const eventId = card.getAttribute("data-event-id");
+        const eventUrl = card.getAttribute("data-event-url");
+        const fallbackItem = {
+            src: card.getAttribute("data-cover-src") || "",
+            title: card.getAttribute("data-title") || "",
+            caption: card.getAttribute("data-caption") || "",
+            category: card.getAttribute("data-category") || "Office Gallery",
+            alt: card.getAttribute("data-alt") || ""
         };
-        card.addEventListener("click", openEventGallery);
-        card.addEventListener("keydown", (e) => {
-            if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                openEventGallery();
+
+        if (!eventUrl) {
+            if (fallbackItem.src) openLightbox(0, [fallbackItem]);
+            return;
+        }
+
+        if (eventGalleryCache.has(eventId)) {
+            openLightbox(0, eventGalleryCache.get(eventId));
+            return;
+        }
+
+        // Open immediately with cover image while fetching full event image list
+        if (fallbackItem.src) {
+            openLightbox(0, [fallbackItem]);
+        }
+
+        try {
+            const response = await fetch(eventUrl, {
+                method: "GET",
+                headers: {
+                    "Accept": "application/json",
+                    "X-Requested-With": "XMLHttpRequest"
+                }
+            });
+
+            if (!response.ok) {
+                return;
             }
-        });
+
+            const isJson = (response.headers.get("content-type") || "").includes("application/json");
+            if (!isJson) {
+                return;
+            }
+
+            const payload = await response.json();
+            if (payload && payload.success && Array.isArray(payload.images) && payload.images.length > 0) {
+                eventGalleryCache.set(eventId, payload.images);
+                if (lightbox.classList.contains("lb-active")) {
+                    openLightbox(0, payload.images);
+                }
+            }
+        } catch (err) {
+            // Keep cover fallback open cleanly if network fails
+        }
+    }
+
+    document.addEventListener("click", (e) => {
+        const card = e.target.closest(".event-cover-card");
+        if (card) {
+            loadAndOpenEventGallery(card);
+        }
+    });
+
+    document.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        const card = e.target.closest ? e.target.closest(".event-cover-card") : null;
+        if (card) {
+            e.preventDefault();
+            loadAndOpenEventGallery(card);
+        }
     });
 
     if (lbClose) lbClose.addEventListener("click", closeLightbox);

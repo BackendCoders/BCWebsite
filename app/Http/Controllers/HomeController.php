@@ -1140,6 +1140,47 @@ class HomeController extends Controller
     }
 
     /**
+     * Public JSON endpoint returning published images for a single office event.
+     */
+    public function officeGalleryEventImages(\App\Models\OfficeEvent $officeEvent)
+    {
+        if (! $officeEvent->is_published) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Event not found.',
+            ], 404);
+        }
+
+        $images = $officeEvent->images()
+            ->published()
+            ->ordered()
+            ->get()
+            ->map(function ($img) use ($officeEvent) {
+                return [
+                    'id' => $img->id,
+                    'src' => $img->image_url,
+                    'title' => $img->title ?: $officeEvent->title,
+                    'caption' => $img->caption ?: ($officeEvent->description ?? ''),
+                    'category' => $officeEvent->title,
+                    'alt' => $img->alt_text ?: ($officeEvent->title . ' - Backend Coders India'),
+                ];
+            })
+            ->values();
+
+        return response()->json([
+            'success' => true,
+            'event' => [
+                'id' => $officeEvent->id,
+                'title' => $officeEvent->title,
+                'category' => $officeEvent->category,
+                'event_date' => $officeEvent->event_date ? $officeEvent->event_date->format('M d, Y') : null,
+                'description' => $officeEvent->description,
+            ],
+            'images' => $images,
+        ]);
+    }
+
+    /**
      * All 10 approved FAQ items.
      *
      * @return array<int, array{id: int, q: string, a: string, a_html: string}>

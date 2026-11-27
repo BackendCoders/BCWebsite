@@ -473,13 +473,40 @@ class OfficeGalleryTest extends TestCase
         $this->assertEquals(5, $event->images()->count());
         $response->assertRedirect(route('office-images.events.edit', $event));
 
-        // Verify public gallery renders one cover card for the event with all 5 photos in its interactive viewer payload
+        // Verify public gallery renders one cover card for the event with dynamic endpoint attributes
         $publicResponse = $this->get('/office-gallery');
         $publicResponse->assertStatus(200);
         $publicResponse->assertSee('Diwali Celebration 2026');
         $publicResponse->assertSee('5 Photos');
-        $publicResponse->assertSee('data-event-images');
+        $publicResponse->assertSee('data-event-id="' . $event->id . '"', false);
+        $publicResponse->assertSee(route('frontend.office_gallery.event_images', $event), false);
         $publicResponse->assertSee('View Gallery');
+
+        // Verify dynamic JSON endpoint returns only this event's 5 images
+        $secondEvent = OfficeEvent::create([
+            'title' => 'Other Event 2026',
+            'category' => 'Company Activities',
+            'is_published' => true,
+        ]);
+        OfficeImage::create([
+            'office_event_id' => $secondEvent->id,
+            'title' => 'Other Event Photo',
+            'image_path' => 'assets/images/office.jpg',
+            'category' => 'Company Activities',
+            'is_published' => true,
+        ]);
+
+        $jsonResponse = $this->getJson(route('frontend.office_gallery.event_images', $event));
+        $jsonResponse->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'event' => [
+                    'id' => $event->id,
+                    'title' => 'Diwali Celebration 2026',
+                ],
+            ])
+            ->assertJsonCount(5, 'images')
+            ->assertDontSee('Other Event Photo');
     }
 
     public function test_admin_can_manage_event_add_more_images_and_delete_single_image_safely(): void

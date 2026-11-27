@@ -236,6 +236,7 @@ Route::get('/service', [HomeController::class, 'service'])->name('frontend.servi
 Route::get('/project', [HomeController::class, 'project'])->name('frontend.project');
 Route::get('/team', [HomeController::class, 'team'])->name('frontend.team');
 Route::get('/office-gallery', [HomeController::class, 'office_gallery'])->name('frontend.office_gallery');
+Route::get('/office-gallery/events/{officeEvent}/images', [HomeController::class, 'officeGalleryEventImages'])->name('frontend.office_gallery.event_images');
 Route::get('/owner', function () {
     $page = (object) [
         'title' => 'Ravindra Verma | Founder & CEO of Backend Coders India',
