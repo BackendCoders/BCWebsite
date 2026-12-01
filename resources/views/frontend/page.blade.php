@@ -208,11 +208,11 @@
             'tiers' => [
                 ['name' => 'Basic Website (Starter Plan)', 'price' => '₹7,999', 'period' => 'One-Time', 'timeline' => '5–7 Business Days', 'ideal' => 'Local Kanpur service firms, personal brands, and single-product landing pages', 'features' => ['1-Page Responsive Custom Layout', '1st Year Domain, Hosting & SSL Setup Included', 'Lead Contact Form with Instant Email Alerts', 'Social Media Links & WhatsApp Button Setup', 'Basic Technical On-Page SEO Setup', 'Full Source Code & Git Handover']],
                 ['name' => 'Business Website (Growth Plan)', 'price' => '₹15,999', 'period' => 'One-Time', 'timeline' => '2–3 Weeks', 'ideal' => 'Expanding businesses, traders, manufacturers, and corporate firms', 'features' => ['Up to 15 Custom Responsive Pages', '1st Year Domain, Hosting & SSL Setup Included', 'Speed Optimization (Sub-2s Load Time)', 'Schema Markup & Google Analytics Setup', 'Blog & Knowledge Base Integration', '1 Month Dedicated Post-Launch Support'], 'featured' => true],
-                ['name' => 'E-Commerce Website (Online Store)', 'price' => '₹24,999 – ₹49,999', 'period' => 'One-Time', 'timeline' => '3–4 Weeks', 'ideal' => 'Retail stores, D2C brands, and wholesalers selling products online', 'features' => ['Mobile-First Product Catalog & Inventory System', '1-Click Checkout & Razorpay / UPI Gateway Setup', 'Automated GST Tax Invoice Generation (PDF)', 'Courier API Integration (Shiprocket / BlueDart)', 'Customer Accounts, Order Tracking & Alerts', 'Full Database & Code Ownership (0% Commission)']],
+                ['name' => 'E-Commerce Website (Online Store)', 'price' => '₹24,999+', 'period' => 'One-Time', 'timeline' => '3–4 Weeks', 'ideal' => 'Retail stores, D2C brands, and wholesalers selling products online', 'features' => ['Mobile-First Product Catalog & Inventory System', '1-Click Checkout & Razorpay / UPI Gateway Setup', 'Automated GST Tax Invoice Generation (PDF)', 'Courier API Integration (Shiprocket / BlueDart)', 'Customer Accounts, Order Tracking & Alerts', 'Full Database & Code Ownership (0% Commission)']],
             ],
             'kanpur_context' => 'From manufacturing suppliers in Dada Nagar and Panki to retail merchants along Naveen Market and Birhana Road, our Kanpur web development team crafts digital experiences that perform reliably on both mobile 4G networks and high-speed office connections.',
             'faqs' => [
-                ['q' => 'Website banane mein kitna kharcha aata hai?', 'a' => 'Kanpur mein ek professional website banane ka kharcha website ke type aur features par depend karta hai. Backend Coders India mein single-page basic website ₹7,999 se start hoti hai (jisme 1st year domain, hosting aur SSL setup shamil hai). Multi-page business website ₹15,999 mein aati hai aur complete e-commerce store ₹24,999 se ₹49,999 ke beech shuru hota hai. Advance features jaise custom CRM, ERP ya multi-vendor marketplace ke liye requirements ke anusaar quotation diya jata hai. Detail packages dekhne ke liye humara packages page (/packages) visit karein ya Kanpur team se +91 91400 92133 par direct baat karein.'],
+                ['q' => 'Website banane mein kitna kharcha aata hai?', 'a' => 'Website banane ka kharcha aapki business requirements aur website features par depend karta hai. Backend Coders India mein website development packages ₹7,999 se start hote hain. Hamare available packages ₹7,999, ₹15,999 aur ₹24,999+ hain. Aap apni requirements ke according suitable package select kar sakte hain. Custom website requirements ke liye humse contact karein.'],
                 ['q' => 'What is included in the website packages versus optional add-ons?', 'a' => 'All standard website packages include responsive frontend design, 1st year domain setup, fast cloud hosting, SSL certificate installation, contact forms, and full source code handover. Optional paid add-ons include ongoing monthly content marketing, custom third-party ERP/CRM connectors, multi-language localization, and post-warranty SLA maintenance retainers. Subsequent yearly hosting renewals are billed at cost with zero vendor lock-in.'],
                 ['q' => 'How long does a website take to build and launch in Kanpur?', 'a' => 'A starter landing page website is typically delivered within 5 to 7 business days. Comprehensive corporate websites with up to 15 pages take 2 to 3 weeks, while complex dynamic portals require 3 to 5 weeks including testing and client revisions.'],
                 ['q' => 'Will I own my website code and hosting after launch?', 'a' => 'Yes. Backend Coders India transfers 100% intellectual property ownership to you upon project sign-off. You receive direct access to your Git repository, database backups, and hosting credentials with zero ongoing lock-in fees.'],
@@ -469,6 +469,16 @@
                     <p class="mt-6 max-w-2xl text-base leading-8 text-slate-600 sm:text-lg">
                         {{ $pageDescription }}
                     </p>
+                @endif
+
+                @if(($page->slug ?? '') === 'website-design-development')
+                    <div class="mt-6 inline-flex flex-wrap items-center gap-3 rounded-2xl border border-orange-200 bg-orange-50/70 px-4 py-2.5 shadow-sm">
+                        <span class="text-sm font-extrabold text-slate-900">From ₹7,999</span>
+                        <span class="text-slate-300" aria-hidden="true">|</span>
+                        <a href="{{ route('frontend.packages') }}" class="text-xs sm:text-sm font-semibold text-[#FD5528] hover:underline">
+                            View Website Development Packages &rarr;
+                        </a>
+                    </div>
                 @endif
 
                 @if(($heroExtra['sub_text'] ?? null) || ($heroExtra['button'] ?? null) || ($heroExtra['button_text'] ?? null) || ($heroExtra['secondary_button'] ?? null))
