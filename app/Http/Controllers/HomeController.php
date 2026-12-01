@@ -507,6 +507,10 @@ class HomeController extends Controller
         return redirect()->route('frontend.seo', [], 301);
     }
 
+    if ($slug === 'faqs-backend-coders-india') {
+        return redirect()->route('frontend.faq', [], 301);
+    }
+
     if ($slug === 'digital-marketing-agency-kanpur') {
         return redirect()->route('frontend.digital_marketing_kanpur', [], 301);
     }

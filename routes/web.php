@@ -385,6 +385,7 @@ Route::get('/page/seo-services', function () {
 Route::get('/seo-services-kanpur', fn () => redirect()->route('frontend.seo', [], 301));
 Route::get('/seo-company-kanpur', fn () => redirect()->route('frontend.seo', [], 301));
 Route::get('/social-media-management', fn () => redirect()->route('frontend.page', ['slug' => 'social-media-management'], 301));
+Route::get('/page/faqs-backend-coders-india', fn () => redirect()->route('frontend.faq', [], 301));
 Route::get('/page/{slug}', [HomeController::class, 'page'])->name('frontend.page');
 
 // 301 Redirects for Legacy Service Page URLs
