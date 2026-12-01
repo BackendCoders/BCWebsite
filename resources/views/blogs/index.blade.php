@@ -102,9 +102,9 @@
                                         {{ $blog->category?->name ?? 'Uncategorized' }}
                                     </span>
                                     <div>
-                                        @if($blog->author)
+                                        @if($blog->resolved_author)
                                             <span class="inline-flex rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
-                                                By {{ $blog->author->name }}
+                                                By {{ $blog->resolved_author->name }}
                                             </span>
                                         @else
                                             <span class="inline-flex rounded-full bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-700 ring-1 ring-amber-500/20">

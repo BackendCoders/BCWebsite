@@ -16,7 +16,8 @@ class BlogController extends Controller
 {
     public function index()
     {
-        $blogs = Blog::with(['category', 'author'])->latest()->get();
+        $relations = Blog::authorsTableReady() ? ['category', 'author'] : ['category'];
+        $blogs = Blog::with($relations)->latest()->get();
 
         return view('blogs.index', compact('blogs'));
     }
@@ -24,7 +25,9 @@ class BlogController extends Controller
     public function create()
     {
         $categories = Category::orderBy('name')->get();
-        $authors = Author::where('is_active', true)->orderBy('name')->get();
+        $authors = Blog::authorsTableReady()
+            ? Author::where('is_active', true)->orderBy('name')->get()
+            : collect();
 
         return view('blogs.create', compact('categories', 'authors'));
     }
@@ -74,7 +77,9 @@ class BlogController extends Controller
     public function edit(Blog $blog)
     {
         $categories = Category::orderBy('name')->get();
-        $authors = Author::where('is_active', true)->orderBy('name')->get();
+        $authors = Blog::authorsTableReady()
+            ? Author::where('is_active', true)->orderBy('name')->get()
+            : collect();
 
         return view('blogs.edit', compact('blog', 'categories', 'authors'));
     }

@@ -9,7 +9,7 @@
     $faqItems = $blog->faq_items;
     $contentHtml = $blog->processed_content ?: $blog->content;
 
-    $author = $blog->author;
+    $author = $blog->resolved_author;
     $authorName = trim($blog->author_name ?? '');
     $authorInitials = $author
         ? strtoupper(collect(preg_split('/\s+/', trim($author->name)))->filter()->map(fn ($part) => substr($part, 0, 1))->take(2)->implode(''))

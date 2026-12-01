@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
 
@@ -44,10 +45,25 @@ class Blog extends Model
         return $this->belongsTo(Author::class);
     }
 
+    public static function authorsTableReady(): bool
+    {
+        return Schema::hasTable('authors') && Schema::hasColumn('blogs', 'author_id');
+    }
+
+    public function getResolvedAuthorAttribute(): ?Author
+    {
+        if (empty($this->author_id) || ! static::authorsTableReady()) {
+            return null;
+        }
+
+        return $this->relationLoaded('author')
+            ? $this->getRelation('author')
+            : $this->author()->first();
+    }
+
     public function getAuthorNameAttribute(): string
     {
-        if ($this->relationLoaded('author') ? $this->author : $this->author()->first()) {
-            $author = $this->relationLoaded('author') ? $this->author : $this->author()->first();
+        if ($author = $this->resolved_author) {
             return $author->name;
         }
 
@@ -66,7 +82,7 @@ class Blog extends Model
 
     public function getIsIndividualAuthorAttribute(): bool
     {
-        if ($this->author_id && ($this->relationLoaded('author') ? $this->author : $this->author()->exists())) {
+        if ($this->resolved_author) {
             return true;
         }
 

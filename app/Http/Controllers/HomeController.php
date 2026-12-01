@@ -304,7 +304,8 @@ class HomeController extends Controller
     }
 
     public function blog_detail($slug){
-      $blog = Blog::with(['category', 'author'])->where('slug', $slug)->where('is_published', 1)->firstOrFail();
+      $relations = Blog::authorsTableReady() ? ['category', 'author'] : ['category'];
+      $blog = Blog::with($relations)->where('slug', $slug)->where('is_published', 1)->firstOrFail();
 
       $page = Page::with('sections.items')
         ->where('slug', 'blog-detail')
