@@ -62,6 +62,9 @@ class BlogController extends Controller
                 $data['faqs'] = $formattedContent['faqs'];
             }
             $data['image'] = $this->storeImage($request);
+            if (! Blog::authorsTableReady()) {
+                unset($data['author_id']);
+            }
 
             Blog::create($data);
 
@@ -139,6 +142,9 @@ class BlogController extends Controller
                 $data['faqs'] = $formattedContent['faqs'];
             }
             $data['image'] = $this->updateImage($request, $blog);
+            if (! Blog::authorsTableReady()) {
+                unset($data['author_id']);
+            }
 
             $blog->update($data);
 
