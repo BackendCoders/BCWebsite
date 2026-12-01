@@ -44,4 +44,8 @@ return [
         'gtm_id' => env('GTM_CONTAINER_ID', 'GTM-WLWCJJ7N'),
     ],
 
+    'google_business' => [
+        'review_url' => env('GOOGLE_REVIEW_URL', 'https://g.page/r/CV9oD5gxne7gEBM/review'),
+    ],
+
 ];

@@ -330,6 +330,14 @@
         </p>
       </div>
     </div>
+
+    <div class="mt-10 rounded-2xl border border-orange-200/70 bg-orange-50/50 p-6 text-center">
+      <p class="text-sm text-slate-700">
+        Looking to scale organic rankings beyond Google Maps? Explore our full-service
+        <a href="{{ route('frontend.seo') }}" class="font-semibold text-[#FD5528] hover:underline">SEO Services in Kanpur</a>
+        for technical audits, keyword strategy, and national search growth.
+      </p>
+    </div>
   </div>
 </section>
 

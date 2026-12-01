@@ -565,6 +565,8 @@ Route::middleware(['auth'])->group(function () {
         ->name('contacts.index');
     Route::get('/contact-leads/{contact}', [DashboardController::class, 'showContact'])
         ->name('contacts.show');
+    Route::post('/contact-leads/{contact}/review-requested', [DashboardController::class, 'markReviewRequested'])
+        ->name('contacts.review-requested');
     Route::delete('/contact-leads/{contact}', [DashboardController::class, 'destroyContact'])
         ->name('contacts.destroy');
 

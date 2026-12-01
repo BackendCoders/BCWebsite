@@ -103,6 +103,54 @@
                 </div>
             </div>
 
+            <!-- Google Review Client Invitation Card -->
+            @php
+                $reviewUrl = $googleReviewUrl ?? config('services.google_business.review_url', 'https://g.page/r/CV9oD5gxne7gEBM/review');
+                $reviewInviteMessage = "Thank you for choosing Backend Coders India for your SEO services. We value your feedback and would appreciate it if you could share your experience through an honest Google review. Your feedback helps us improve our services and helps other businesses make informed decisions.\n\nShare your review here: {$reviewUrl}";
+            @endphp
+            <div class="rounded-[2rem] border border-slate-200/70 bg-white/90 p-6 shadow-xl shadow-slate-200/40 backdrop-blur-xl">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-[#FD5528]">Google Review Acquisition</p>
+                        <p class="text-xs text-slate-500 mt-0.5">Invite genuine clients to share an honest Google review (no incentives or filtering).</p>
+                    </div>
+                    @if($contact->review_requested_at)
+                        <span class="rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-700">
+                            Requested {{ $contact->review_requested_at->format('d M, Y') }}
+                        </span>
+                    @else
+                        <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+                            Not Requested Yet
+                        </span>
+                    @endif
+                </div>
+
+                <div class="mt-4 space-y-3">
+                    <textarea id="googleReviewInviteText" rows="4" readonly class="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 leading-relaxed">{{ $reviewInviteMessage }}</textarea>
+
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        @if($contact->email)
+                            <a href="mailto:{{ $contact->email }}?subject={{ rawurlencode('Your Feedback on Backend Coders India') }}&body={{ rawurlencode($reviewInviteMessage) }}" class="inline-flex items-center gap-1.5 rounded-xl bg-[#FD5528] px-4 py-2 text-xs font-semibold text-white shadow hover:bg-[#e94c20] transition">
+                                Email Review Invite
+                            </a>
+                        @endif
+
+                        <button type="button" onclick="navigator.clipboard?.writeText(document.getElementById('googleReviewInviteText').value)" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
+                            Copy Message
+                        </button>
+
+                        @if(! $contact->review_requested_at)
+                            <form action="{{ route('contacts.review-requested', $contact) }}" method="POST">
+                                @csrf
+                                <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 transition">
+                                    Mark Review Requested
+                                </button>
+                            </form>
+                        @endif
+                    </div>
+                </div>
+            </div>
+
             <!-- Diagnostics & Telemetry Event Log -->
             <div class="rounded-[2rem] border border-slate-200/70 bg-white/90 p-6 shadow-xl shadow-slate-200/40 backdrop-blur-xl">
                 <div class="flex items-center justify-between pb-4 border-b border-slate-100">

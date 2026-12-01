@@ -23,6 +23,11 @@ class Contact extends Model
         'consent_status',
         'session_id',
         'status',
+        'review_requested_at',
+    ];
+
+    protected $casts = [
+        'review_requested_at' => 'datetime',
     ];
 
     /**

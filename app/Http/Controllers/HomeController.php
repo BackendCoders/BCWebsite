@@ -394,14 +394,14 @@ class HomeController extends Controller
                     $page = new Page();
                     $page->slug = 'seo';
                     $page->title = 'SEO Company in Kanpur – <span class="text-[#FD5528]">SEO Services</span> That Generate Leads';
-                    $page->meta_title = 'SEO Company in Kanpur | SEO Services That Generate Leads';
-                    $page->meta_description = 'Professional SEO company in Kanpur. We provide technical site audits, on-page keyword optimization, local SEO, and ethical link outreach to drive organic leads. Plans from ₹7,999/mo.';
+                    $page->meta_title = 'SEO Company in Kanpur | SEO Services in Kanpur – Backend Coders India';
+                    $page->meta_description = 'Trusted SEO company in Kanpur offering technical SEO audits, on-page optimization, local Google Business Profile ranking, and link outreach. Affordable SEO services in Kanpur from ₹7,999/mo.';
                     $page->canonical_url = 'https://backendcodersindia.com/seo';
                     $page->is_index = 1;
                 } else {
                     $page->title = 'SEO Company in Kanpur – <span class="text-[#FD5528]">SEO Services</span> That Generate Leads';
-                    $page->meta_title = 'SEO Company in Kanpur | SEO Services That Generate Leads';
-                    $page->meta_description = $page->meta_description ?: 'Professional SEO company in Kanpur. We provide technical site audits, on-page keyword optimization, local SEO, and ethical link outreach to drive organic leads. Plans from ₹7,999/mo.';
+                    $page->meta_title = 'SEO Company in Kanpur | SEO Services in Kanpur – Backend Coders India';
+                    $page->meta_description = 'Trusted SEO company in Kanpur offering technical SEO audits, on-page optimization, local Google Business Profile ranking, and link outreach. Affordable SEO services in Kanpur from ₹7,999/mo.';
                     $page->canonical_url = $page->canonical_url ?: 'https://backendcodersindia.com/seo';
                 }
 

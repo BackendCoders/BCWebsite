@@ -401,7 +401,7 @@
                     </div>
                     <div class="mt-6 pt-5 border-t border-slate-100">
                         <a href="{{ route('frontend.seo') }}" class="inline-flex items-center text-sm font-semibold text-[#FD5528] hover:underline">
-                            Explore SEO Services &rarr;
+                            Explore Professional SEO Services in Kanpur &rarr;
                         </a>
                     </div>
                 </div>

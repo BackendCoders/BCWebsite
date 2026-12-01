@@ -294,7 +294,21 @@ class DashboardController extends Controller
     {
         return view('inquiry.contact-show', [
             'contact' => $contact,
+            'googleReviewUrl' => config('services.google_business.review_url', 'https://g.page/r/CV9oD5gxne7gEBM/review'),
         ]);
+    }
+
+    public function markReviewRequested(Contact $contact)
+    {
+        if ($contact->review_requested_at) {
+            return back()->with('info', 'A Google review invitation has already been recorded for this client.');
+        }
+
+        $contact->update([
+            'review_requested_at' => now(),
+        ]);
+
+        return back()->with('success', 'Google review invitation status recorded.');
     }
 
     public function destroyContact(Contact $contact)
