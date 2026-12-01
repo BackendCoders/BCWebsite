@@ -21,9 +21,14 @@
             </div>
         </div>
 
-        <a href="{{ route('blogs.create') }}" class="inline-flex items-center justify-center rounded-2xl bg-[#FD5528] px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-[#FD5528]/25 transition hover:bg-[#e94c20] hover:shadow-xl hover:shadow-[#FD5528]/30 active:scale-[0.98]">
-            + Add Blog
-        </a>
+        <div class="flex flex-wrap items-center gap-3">
+            <a href="{{ route('authors.index') }}" class="inline-flex items-center justify-center rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
+                Manage Authors
+            </a>
+            <a href="{{ route('blogs.create') }}" class="inline-flex items-center justify-center rounded-2xl bg-[#FD5528] px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-[#FD5528]/25 transition hover:bg-[#e94c20] hover:shadow-xl hover:shadow-[#FD5528]/30 active:scale-[0.98]">
+                + Add Blog
+            </a>
+        </div>
     </div>
 
     @if(session('success'))
@@ -96,6 +101,17 @@
                                     <span class="inline-flex rounded-full bg-[#FD5528]/10 px-3 py-1 text-xs font-semibold text-[#FD5528] ring-1 ring-[#FD5528]/10">
                                         {{ $blog->category?->name ?? 'Uncategorized' }}
                                     </span>
+                                    <div>
+                                        @if($blog->author)
+                                            <span class="inline-flex rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
+                                                By {{ $blog->author->name }}
+                                            </span>
+                                        @else
+                                            <span class="inline-flex rounded-full bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-700 ring-1 ring-amber-500/20">
+                                                Needs Author
+                                            </span>
+                                        @endif
+                                    </div>
                                     @if($blog->is_featured)
                                         <div>
                                             <span class="inline-flex rounded-full bg-fuchsia-500/10 px-3 py-1 text-xs font-semibold text-fuchsia-600 ring-1 ring-fuchsia-500/10">Featured</span>

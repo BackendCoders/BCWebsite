@@ -9,8 +9,34 @@
     $faqItems = $blog->faq_items;
     $contentHtml = $blog->processed_content ?: $blog->content;
 
+    $author = $blog->author;
     $authorName = trim($blog->author_name ?? '');
-    if ($authorName === 'Ravindra Verma' || str_contains($authorName, 'Ravindra')) {
+    $authorInitials = $author
+        ? strtoupper(collect(preg_split('/\s+/', trim($author->name)))->filter()->map(fn ($part) => substr($part, 0, 1))->take(2)->implode(''))
+        : ($blog->is_individual_author ? 'RV' : 'BC');
+
+    if ($author) {
+        $sameAs = array_values(array_filter([
+            $author->linkedin_url,
+            $author->twitter_url,
+            $author->website_url,
+        ]));
+
+        $authorSchema = array_filter([
+            '@type' => 'Person',
+            '@id' => $author->profile_url . '#person',
+            'name' => $author->name,
+            'jobTitle' => $author->designation ?: null,
+            'url' => $author->profile_url,
+            'image' => $author->photo_url ?: null,
+            'worksFor' => [
+                '@type' => 'Organization',
+                '@id' => 'https://backendcodersindia.com/#organization',
+                'name' => 'Backend Coders India',
+            ],
+            'sameAs' => ! empty($sameAs) ? $sameAs : null,
+        ], static fn ($value) => $value !== null && $value !== '');
+    } elseif ($authorName === 'Ravindra Verma' || str_contains($authorName, 'Ravindra')) {
         $authorSchema = [
             '@type' => 'Person',
             '@id' => 'https://backendcodersindia.com/owner#ravindra-verma',
@@ -181,11 +207,13 @@
                 <div class="mt-7 flex flex-wrap items-center justify-center gap-3 text-xs sm:text-sm text-slate-200">
                     <div class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 backdrop-blur-md shadow-lg">
                         <span class="flex h-6 w-6 items-center justify-center rounded-full bg-[#FD5528] text-xs font-bold text-white uppercase shadow">
-                            {{ $blog->is_individual_author ? 'RV' : 'BC' }}
+                            {{ $authorInitials }}
                         </span>
                         <span class="font-medium text-white">
-                            Written by 
-                            @if($blog->is_individual_author)
+                            Written by
+                            @if($author)
+                                <a href="{{ $author->profile_url }}" class="font-bold text-white hover:text-orange-200 underline decoration-white/40 underline-offset-2">{{ $author->name }}</a>
+                            @elseif($blog->is_individual_author)
                                 <a href="{{ route('frontend.owner') }}" class="font-bold text-white hover:text-orange-200 underline decoration-white/40 underline-offset-2">Ravindra Verma</a>
                             @else
                                 <span class="font-bold text-white">{{ $blog->author_name }}</span>
@@ -305,30 +333,62 @@
 
                         {{-- AUTHOR BIO BOX --}}
                         <div class="mt-8 rounded-2xl border border-slate-200 bg-slate-50 p-6 flex flex-col sm:flex-row items-center sm:items-start gap-5">
-                            <img src="{{ asset('assets/images/ceo.webp') }}" alt="{{ $blog->author_name }}" width="64" height="64" loading="lazy" decoding="async" class="h-16 w-16 rounded-full object-cover border-2 border-[#FD5528]/30 shadow-sm flex-shrink-0">
+                            @if($author && $author->photo_url)
+                                <img src="{{ $author->photo_url }}" alt="{{ $author->name }}" width="64" height="64" loading="lazy" decoding="async" class="h-16 w-16 rounded-full object-cover border-2 border-[#FD5528]/30 shadow-sm flex-shrink-0">
+                            @elseif($author)
+                                <div class="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-full border-2 border-[#FD5528]/30 bg-[#FD5528] text-lg font-bold text-white shadow-sm">
+                                    {{ $authorInitials }}
+                                </div>
+                            @else
+                                <img src="{{ asset('assets/images/ceo.webp') }}" alt="{{ $blog->author_name }}" width="64" height="64" loading="lazy" decoding="async" class="h-16 w-16 rounded-full object-cover border-2 border-[#FD5528]/30 shadow-sm flex-shrink-0">
+                            @endif
                             <div class="text-center sm:text-left">
                                 <span class="text-[11px] font-bold uppercase tracking-wider text-[#FD5528] block">About the Author</span>
                                 <h4 class="text-base font-bold text-slate-900 mt-0.5">
-                                    @if($blog->is_individual_author)
+                                    @if($author)
+                                        <a href="{{ $author->profile_url }}" class="hover:text-[#FD5528] transition">{{ $author->name }}</a>
+                                    @elseif($blog->is_individual_author)
                                         <a href="{{ route('frontend.owner') }}" class="hover:text-[#FD5528] transition">Ravindra Verma</a>
                                     @else
                                         <span>Backend Coders India Editorial Team</span>
                                     @endif
                                 </h4>
                                 <p class="text-xs text-slate-500 font-medium">
-                                    {{ $blog->is_individual_author ? 'Founder & Lead Architect' : 'Technical Research & Content Team' }} &bull; Backend Coders India
+                                    @if($author)
+                                        {{ $author->designation ?: 'Author' }} &bull; Backend Coders India
+                                    @else
+                                        {{ $blog->is_individual_author ? 'Founder & Lead Architect' : 'Technical Research & Content Team' }} &bull; Backend Coders India
+                                    @endif
                                 </p>
                                 <p class="mt-2 text-xs sm:text-sm text-slate-600 leading-relaxed">
-                                    @if($blog->is_individual_author)
+                                    @if($author && $author->bio)
+                                        {{ $author->bio }}
+                                    @elseif($blog->is_individual_author)
                                         Ravindra Verma is the Founder &amp; CEO of Backend Coders India with over 10 years of hands-on experience in full-stack architecture, Laravel engineering, and technical SEO systems.
                                     @else
                                         Written and reviewed by the technical engineering and digital search specialists at Backend Coders India, dedicated to delivering verifiable web architecture and transparent digital operations.
                                     @endif
                                 </p>
-                                <div class="mt-3 flex items-center justify-center sm:justify-start gap-3">
-                                    <a href="{{ route('frontend.owner') }}" class="text-xs font-bold text-[#FD5528] hover:underline">Meet the Founder &rarr;</a>
-                                    <span class="text-slate-300">&bull;</span>
-                                    <a href="https://www.linkedin.com/in/ravindra-verma-55801a210/" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-slate-600 hover:text-[#0077b5]">LinkedIn Profile</a>
+                                <div class="mt-3 flex flex-wrap items-center justify-center sm:justify-start gap-3">
+                                    @if($author)
+                                        <a href="{{ $author->profile_url }}" class="text-xs font-bold text-[#FD5528] hover:underline">View Author Profile &amp; Articles &rarr;</a>
+                                        @if($author->linkedin_url)
+                                            <span class="text-slate-300">&bull;</span>
+                                            <a href="{{ $author->linkedin_url }}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-slate-600 hover:text-[#0077b5]">LinkedIn</a>
+                                        @endif
+                                        @if($author->twitter_url)
+                                            <span class="text-slate-300">&bull;</span>
+                                            <a href="{{ $author->twitter_url }}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-slate-600 hover:text-slate-900">Twitter / X</a>
+                                        @endif
+                                        @if($author->website_url)
+                                            <span class="text-slate-300">&bull;</span>
+                                            <a href="{{ $author->website_url }}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-slate-600 hover:text-[#FD5528]">Website</a>
+                                        @endif
+                                    @else
+                                        <a href="{{ route('frontend.owner') }}" class="text-xs font-bold text-[#FD5528] hover:underline">Meet the Founder &rarr;</a>
+                                        <span class="text-slate-300">&bull;</span>
+                                        <a href="https://www.linkedin.com/in/ravindra-verma-55801a210/" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-slate-600 hover:text-[#0077b5]">LinkedIn Profile</a>
+                                    @endif
                                 </div>
                             </div>
                         </div>

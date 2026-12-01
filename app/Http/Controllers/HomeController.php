@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Author;
 use App\Models\Blog;
 use App\Models\Career;
 use App\Models\CareerApplication;
@@ -303,7 +304,7 @@ class HomeController extends Controller
     }
 
     public function blog_detail($slug){
-      $blog = Blog::where('slug', $slug)->where('is_published', 1)->firstOrFail();
+      $blog = Blog::with(['category', 'author'])->where('slug', $slug)->where('is_published', 1)->firstOrFail();
 
       $page = Page::with('sections.items')
         ->where('slug', 'blog-detail')
@@ -339,6 +340,29 @@ class HomeController extends Controller
 
     return view('frontend.blog-detail', compact('page', 'blog', 'relatedBlogs', 'recentBlogs'));
      }
+
+    public function author(string $slug)
+    {
+        $author = Author::where('slug', $slug)->where('is_active', true)->firstOrFail();
+
+        $blogs = $author->publishedBlogs()
+            ->with('category')
+            ->latest('published_at')
+            ->latest()
+            ->get();
+
+        $page = new Page();
+        $page->title = $author->name . ($author->designation ? ' — ' . $author->designation : '');
+        $page->meta_title = $author->name . ' | Author | Backend Coders India';
+        $page->meta_description = $author->bio
+            ? Str::limit(strip_tags($author->bio), 158)
+            : "Articles written by {$author->name} at Backend Coders India.";
+        $page->og_image = $author->photo_url ?: asset('assets/images/logo.webp');
+        $page->canonical_url = route('frontend.author', ['slug' => $author->slug]);
+        $page->is_index = 1;
+
+        return view('frontend.author', compact('page', 'author', 'blogs'));
+    }
 
         public function terms(){
                 // return view('frontend.terms');

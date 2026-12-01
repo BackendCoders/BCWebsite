@@ -10,6 +10,7 @@ class Blog extends Model
 {
     protected $fillable = [
         'category_id',
+        'author_id',
         'title',
         'slug',
         'excerpt',
@@ -38,8 +39,18 @@ class Blog extends Model
         return $this->belongsTo(Category::class);
     }
 
+    public function author()
+    {
+        return $this->belongsTo(Author::class);
+    }
+
     public function getAuthorNameAttribute(): string
     {
+        if ($this->relationLoaded('author') ? $this->author : $this->author()->first()) {
+            $author = $this->relationLoaded('author') ? $this->author : $this->author()->first();
+            return $author->name;
+        }
+
         $vermaArticles = [
             'how-to-choose-a-website-development-company',
             'how-to-choose-a-website-development-company-in-kanpur',
@@ -55,6 +66,10 @@ class Blog extends Model
 
     public function getIsIndividualAuthorAttribute(): bool
     {
+        if ($this->author_id && ($this->relationLoaded('author') ? $this->author : $this->author()->exists())) {
+            return true;
+        }
+
         return $this->author_name === 'Ravindra Verma';
     }
 

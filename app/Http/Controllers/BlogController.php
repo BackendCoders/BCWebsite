@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Author;
 use App\Models\Blog;
 use App\Models\Category;
 use App\Services\BlogContentFormatter;
@@ -15,7 +16,7 @@ class BlogController extends Controller
 {
     public function index()
     {
-        $blogs = Blog::with('category')->latest()->get();
+        $blogs = Blog::with(['category', 'author'])->latest()->get();
 
         return view('blogs.index', compact('blogs'));
     }
@@ -23,8 +24,9 @@ class BlogController extends Controller
     public function create()
     {
         $categories = Category::orderBy('name')->get();
+        $authors = Author::where('is_active', true)->orderBy('name')->get();
 
-        return view('blogs.create', compact('categories'));
+        return view('blogs.create', compact('categories', 'authors'));
     }
 
     public function store(Request $request)
@@ -72,8 +74,9 @@ class BlogController extends Controller
     public function edit(Blog $blog)
     {
         $categories = Category::orderBy('name')->get();
+        $authors = Author::where('is_active', true)->orderBy('name')->get();
 
-        return view('blogs.edit', compact('blog', 'categories'));
+        return view('blogs.edit', compact('blog', 'categories', 'authors'));
     }
 
     public function show(Blog $blog)
@@ -184,6 +187,7 @@ class BlogController extends Controller
             'faqs.*.answer' => ['nullable', 'string'],
             'is_featured' => ['nullable', 'boolean'],
             'is_published' => ['nullable', 'boolean'],
+            'author_id' => ['nullable', 'integer', 'exists:authors,id'],
         ]);
     }
 

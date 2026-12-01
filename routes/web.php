@@ -20,6 +20,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\MenuItemController;
 use App\Http\Controllers\BotmanController;
 use App\Http\Controllers\OfficeImageController;
+use App\Http\Controllers\AuthorController;
 
 
 use App\Models\Page;
@@ -302,6 +303,7 @@ Route::get('/blog/website-development-company-in-kanpur-build-a-website-that-dri
     return redirect()->route('frontend.blog-detail', ['slug' => 'how-to-choose-a-website-development-company'], 301);
 });
 Route::get('/blog/{slug}', [HomeController::class, 'blog_detail'])->name('frontend.blog-detail');
+Route::get('/author/{slug}', [HomeController::class, 'author'])->name('frontend.author');
 Route::get('/terms', [HomeController::class, 'terms'])->name('frontend.terms');
 
 // Privacy policy: canonical hyphenated route and 301 redirect for legacy underscore URL
@@ -597,6 +599,7 @@ Route::get('/solutions/{solution}', [SolutionController::class, 'show'])
     ->name('solutions.show');
 
 Route::resource('blogs', BlogController::class);
+Route::resource('authors', AuthorController::class)->only(['index', 'store', 'update', 'destroy']);
 Route::post('/blogs/upload-image', [BlogController::class, 'uploadEditorImage'])->name('blogs.upload-image');
 Route::get('/blog/category/{slug}', [BlogController::class, 'category']);
 
