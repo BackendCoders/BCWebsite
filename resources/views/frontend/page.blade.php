@@ -137,9 +137,9 @@
             ],
         ],
         'erp-pos-software' => [
-            'name' => 'ERP & POS Software Development Company in Kanpur',
-            'serviceType' => 'ERP & POS Software Development',
-            'description' => 'Custom enterprise resource planning and point-of-sale software engineered for Kanpur manufacturers, retail chains, and distributors with inventory control and GST billing.',
+            'name' => 'CRM & ERP Software Company in Kanpur, India',
+            'serviceType' => 'CRM, ERP & POS Software Development',
+            'description' => 'Custom CRM, ERP, and POS software solutions in Kanpur with automated GST billing, inventory management, and sales tracking.',
             'areaServed' => [
                 ['@type' => 'City', 'name' => 'Kanpur'],
                 ['@type' => 'State', 'name' => 'Uttar Pradesh'],
@@ -236,7 +236,7 @@
             ],
         ],
         'erp-pos-software' => [
-            'direct_answer' => 'ERP and POS software development streamlines inventory tracking, automated GST billing, multi-counter checkout, and financial accounting into a single unified dashboard. Backend Coders India builds modular, offline-resilient management systems tailored for Kanpur manufacturers in Panki, wholesale distributors in Nayaganj, and retail outlets needing error-free daily stock control.',
+            'direct_answer' => 'Custom CRM, ERP, and POS software development streamlines GST billing, inventory management, sales tracking, and customer follow-ups into one unified system. Backend Coders India builds modular, offline-resilient management software tailored for Kanpur manufacturers in Panki, wholesale distributors in Nayaganj, and growing retail or service businesses.',
             'pricing_h2' => 'How Much Does Custom ERP & POS Software Development Cost in Kanpur?',
             'pricing_intro' => 'One-time custom software investment without expensive recurring monthly per-user licensing fees.',
             'tiers' => [
@@ -507,8 +507,8 @@
                             <span>WhatsApp Us</span>
                         </a>
 
-                        <a href="{{ route('frontend.contact') }}" class="inline-flex items-center justify-center rounded-2xl border border-slate-300 bg-white px-6 py-3.5 text-base font-semibold text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:border-[#FD5528] hover:text-[#FD5528]">
-                            Request a Quote
+                        <a href="{{ ($page->slug ?? '') === 'erp-pos-software' ? '#inquiry' : route('frontend.contact') }}" class="inline-flex items-center justify-center rounded-2xl border border-slate-300 bg-white px-6 py-3.5 text-base font-semibold text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:border-[#FD5528] hover:text-[#FD5528]">
+                            {{ ($page->slug ?? '') === 'erp-pos-software' ? 'Request a Free Demo' : 'Request a Quote' }}
                         </a>
                     </div>
                 @endif
