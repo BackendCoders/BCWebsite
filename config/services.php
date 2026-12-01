@@ -39,4 +39,9 @@ return [
         'key' => env('INDEXNOW_KEY', '8f3b92a1c4e74d6b95e2f183709acbc4'),
     ],
 
+    'ga4' => [
+        'measurement_id' => env('GA4_MEASUREMENT_ID', 'G-T5Y8JWD332'),
+        'gtm_id' => env('GTM_CONTAINER_ID', 'GTM-WLWCJJ7N'),
+    ],
+
 ];

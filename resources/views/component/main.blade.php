@@ -1,51 +1,44 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- Google tag (gtag.js) & Google Tag Manager (deferred on interaction) -->
+  @include('partials.ga4')
+  @php
+    $gtmId = trim((string) config('services.ga4.gtm_id', 'GTM-WLWCJJ7N'));
+  @endphp
+  @if($gtmId !== '')
+  <!-- Google Tag Manager (deferred on interaction) -->
   <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-T5Y8JWD332');
-
-    // Defer heavy tracking scripts (GA4 & GTM) until after initial paint / user interaction
     (function() {
-      let loaded = false;
+      let gtmLoaded = false;
       const events = ['pointerdown', 'touchstart', 'scroll', 'keydown', 'mousemove'];
 
-      function loadTracking() {
-        if (loaded) return;
-        loaded = true;
+      function loadGtm() {
+        if (gtmLoaded) return;
+        gtmLoaded = true;
 
         events.forEach(function(evt) {
-          window.removeEventListener(evt, loadTracking, { passive: true });
+          window.removeEventListener(evt, loadGtm, { passive: true });
         });
 
-        // Load GA4
-        const gaScript = document.createElement('script');
-        gaScript.async = true;
-        gaScript.src = 'https://www.googletagmanager.com/gtag/js?id=G-T5Y8JWD332';
-        document.head.appendChild(gaScript);
-
-        // Load GTM
         (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
         new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
         j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-        })(window,document,'script','dataLayer','GTM-WLWCJJ7N');
+        })(window,document,'script','dataLayer',@json($gtmId));
       }
 
       events.forEach(function(evt) {
-        window.addEventListener(evt, loadTracking, { once: true, passive: true });
+        window.addEventListener(evt, loadGtm, { once: true, passive: true });
       });
 
       if ('requestIdleCallback' in window) {
-        requestIdleCallback(function() { setTimeout(loadTracking, 2000); });
+        requestIdleCallback(function() { setTimeout(loadGtm, 2000); });
       } else {
-        setTimeout(loadTracking, 3000);
+        setTimeout(loadGtm, 3000);
       }
     })();
   </script>
+  @endif
 
   <meta charset="UTF-8" />
   <meta http-equiv="X-UA-Compatible" content="IE=edge" />
@@ -594,10 +587,12 @@ h1, h2, h3, h4, h5, h6 {
 
 </head>
 <body>
+  @if(!empty($gtmId))
   <!-- Google Tag Manager (noscript) -->
-  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-WLWCJJ7N"
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id={{ $gtmId }}"
   height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <!-- End Google Tag Manager (noscript) -->
+  @endif
   
 
 
@@ -1304,7 +1299,13 @@ if (document.readyState === 'loading') {
 
 @if(session('success'))
 <script>
-    if (typeof window.gtag === 'function') {
+    if (typeof window.bciTrackEvent === 'function') {
+        window.bciTrackEvent('generate_lead', {
+            event_category: 'form',
+            event_label: 'Contact Form Submission',
+            value: 1
+        });
+    } else if (typeof window.gtag === 'function') {
         window.gtag('event', 'generate_lead', {
             event_category: 'form',
             event_label: 'Contact Form Submission',

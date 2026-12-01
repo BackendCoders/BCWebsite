@@ -336,21 +336,25 @@ document.addEventListener("click", (e) => {
     const link = e.target.closest("a");
     if (!link) return;
     const href = link.getAttribute("href") || "";
+    const track = typeof window.bciTrackEvent === "function"
+        ? window.bciTrackEvent
+        : (name, params) => {
+            if (typeof window.gtag === "function" && typeof name === "string" && name.trim() && name !== "undefined") {
+                window.gtag("event", name.trim(), params);
+            }
+        };
+
     if (href.includes("wa.me") || href.includes("whatsapp.com")) {
-        if (typeof window.gtag === "function") {
-            window.gtag("event", "contact", {
-                event_category: "engagement",
-                event_label: "WhatsApp Click",
-                method: "WhatsApp",
-            });
-        }
+        track("contact", {
+            event_category: "engagement",
+            event_label: "WhatsApp Click",
+            method: "WhatsApp",
+        });
     } else if (href.startsWith("tel:")) {
-        if (typeof window.gtag === "function") {
-            window.gtag("event", "contact", {
-                event_category: "engagement",
-                event_label: "Phone Call Click",
-                method: "Phone",
-            });
-        }
+        track("contact", {
+            event_category: "engagement",
+            event_label: "Phone Call Click",
+            method: "Phone",
+        });
     }
 }, { passive: true });
