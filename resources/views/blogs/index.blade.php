@@ -22,9 +22,11 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-3">
-            <a href="{{ route('authors.index') }}" class="inline-flex items-center justify-center rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
-                Manage Authors
-            </a>
+            @if(\Illuminate\Support\Facades\Route::has('authors.index') && \App\Models\Blog::authorsTableReady())
+                <a href="{{ route('authors.index') }}" class="inline-flex items-center justify-center rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
+                    Manage Authors
+                </a>
+            @endif
             <a href="{{ route('blogs.create') }}" class="inline-flex items-center justify-center rounded-2xl bg-[#FD5528] px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-[#FD5528]/25 transition hover:bg-[#e94c20] hover:shadow-xl hover:shadow-[#FD5528]/30 active:scale-[0.98]">
                 + Add Blog
             </a>
@@ -127,7 +129,7 @@
                                 @endif
                             </td>
                             <td class="px-6 py-5 text-slate-500">
-                                {{ optional($blog->published_at)->format('d M, Y') ?? $blog->created_at->format('d M, Y') }}
+                                {{ optional($blog->published_at ?? $blog->created_at)->format('d M, Y') ?? '—' }}
                             </td>
                             <td class="px-6 py-5 text-right">
                                 <div class="inline-flex flex-wrap justify-end gap-2">

@@ -192,7 +192,9 @@ class BlogController extends Controller
             'faqs.*.answer' => ['nullable', 'string'],
             'is_featured' => ['nullable', 'boolean'],
             'is_published' => ['nullable', 'boolean'],
-            'author_id' => ['nullable', 'integer', 'exists:authors,id'],
+            'author_id' => Blog::authorsTableReady()
+                ? ['nullable', 'integer', 'exists:authors,id']
+                : ['nullable'],
         ]);
     }
 

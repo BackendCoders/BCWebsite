@@ -71,7 +71,9 @@
                     <div class="space-y-2">
                         <div class="flex items-center justify-between">
                             <label class="block text-sm font-medium text-slate-700">Author</label>
-                            <a href="{{ route('authors.index') }}" class="text-xs font-semibold text-[#FD5528] hover:underline">Manage Authors</a>
+                            @if(\Illuminate\Support\Facades\Route::has('authors.index') && \App\Models\Blog::authorsTableReady())
+                                <a href="{{ route('authors.index') }}" class="text-xs font-semibold text-[#FD5528] hover:underline">Manage Authors</a>
+                            @endif
                         </div>
                         <select name="author_id" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-900 shadow-sm outline-none transition focus:border-[#FD5528] focus:ring-4 focus:ring-[#FD5528]/10">
                             <option value="">Unassigned (Editorial Team fallback)</option>
