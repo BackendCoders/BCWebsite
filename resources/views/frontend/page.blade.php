@@ -481,6 +481,14 @@
                             View Website Development Packages &rarr;
                         </a>
                     </div>
+                @elseif(($page->slug ?? '') === 'mobile-app-development')
+                    <div class="mt-6 inline-flex flex-wrap items-center gap-3 rounded-2xl border border-orange-200 bg-orange-50/70 px-4 py-2.5 shadow-sm">
+                        <span class="text-sm font-extrabold text-slate-900">From ₹19,999</span>
+                        <span class="text-slate-300" aria-hidden="true">|</span>
+                        <a href="{{ route('frontend.packages') }}" class="text-xs sm:text-sm font-semibold text-[#FD5528] hover:underline">
+                            View Mobile App Packages &rarr;
+                        </a>
+                    </div>
                 @endif
 
                 @if(($heroExtra['sub_text'] ?? null) || ($heroExtra['button'] ?? null) || ($heroExtra['button_text'] ?? null) || ($heroExtra['secondary_button'] ?? null))

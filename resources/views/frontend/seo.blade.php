@@ -69,7 +69,7 @@
             ],
             [
                 '@type' => 'Question',
-                'name' => 'How long does SEO take to show results?',
+                'name' => 'How long does it take before we see organic search improvements?',
                 'acceptedAnswer' => [
                     '@type' => 'Answer',
                     'text' => 'SEO timelines vary depending on your domain age, technical website health, market competition, and content quality. Foundational fixes and local search visibility typically show initial momentum within 60 to 90 days, while competitive commercial queries and broad industry terms usually require 3 to 6 months of steady content publishing and authoritative link acquisition.',
