@@ -62,7 +62,7 @@
 
         <!-- H1 HEADING -->
         <h1 class="text-3xl sm:text-4xl md:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
-            Frequently Asked <span class="text-[#FD5528]">Questions</span>
+            Frequently Asked <span class="text-[#FD5528]">Questions</span> – Backend Coders India
         </h1>
 
         <!-- SUBTEXT -->
@@ -77,9 +77,16 @@
 <section class="py-16 sm:py-20 bg-slate-50/50">
     <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
 
-        <div class="space-y-4" id="faq-accordion-container">
-            @foreach($faqItems as $item)
-                <div class="faq-item rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md hover:border-[#FD5528]/40 overflow-hidden">
+        @php
+            $groupedFaqs = collect($faqItems)->groupBy(fn ($item) => $item['category'] ?? 'General Questions');
+        @endphp
+
+        <div class="space-y-10" id="faq-accordion-container">
+            @foreach($groupedFaqs as $categoryName => $categoryItems)
+                <div class="space-y-4">
+                    <h2 class="text-xl sm:text-2xl font-bold text-slate-900 border-b border-slate-200 pb-2">{{ $categoryName }}</h2>
+                    @foreach($categoryItems as $item)
+                        <div class="faq-item rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md hover:border-[#FD5528]/40 overflow-hidden">
                     <button
                         type="button"
                         class="faq-toggle flex w-full items-center justify-between gap-4 p-5 sm:p-6 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FD5528]"
@@ -103,6 +110,8 @@
                             {!! $item['a_html'] !!}
                         </div>
                     </div>
+                </div>
+                    @endforeach
                 </div>
             @endforeach
         </div>
