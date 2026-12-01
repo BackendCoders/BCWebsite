@@ -108,10 +108,11 @@
                 ],
                 'inLanguage' => 'en',
             ],
-            [
+            array_filter([
                 '@type' => 'ProfessionalService',
                 '@id' => 'https://backendcodersindia.com/#organization',
                 'name' => 'Backend Coders India',
+                'legalName' => filled(config('services.google_business.legal_name')) ? config('services.google_business.legal_name') : null,
                 'alternateName' => 'Backend Coders',
                 'url' => 'https://backendcodersindia.com',
                 'logo' => [
@@ -134,10 +135,10 @@
                 ],
                 'geo' => [
                     '@type' => 'GeoCoordinates',
-                    'latitude' => 26.4204,
-                    'longitude' => 80.3723,
+                    'latitude' => 26.420300,
+                    'longitude' => 80.372400,
                 ],
-                'hasMap' => 'https://maps.google.com/?q=26.420444,80.372306',
+                'hasMap' => 'https://maps.google.com/maps?cid=16208064945283098719',
                 'founder' => [
                     '@type' => 'Person',
                     '@id' => 'https://backendcodersindia.com/owner#ravindra-verma',
@@ -189,8 +190,9 @@
                     'https://www.facebook.com/backendcoders/',
                     'https://www.instagram.com/backendcoders/',
                     'https://x.com/backendcodersin',
+                    'https://maps.google.com/maps?cid=16208064945283098719',
                 ],
-            ],
+            ], fn ($value) => $value !== null),
         ],
     ];
 @endphp

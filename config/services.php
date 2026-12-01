@@ -46,6 +46,8 @@ return [
 
     'google_business' => [
         'review_url' => env('GOOGLE_REVIEW_URL', 'https://g.page/r/CV9oD5gxne7gEBM/review'),
+        'maps_cid_url' => env('GOOGLE_MAPS_CID_URL', 'https://maps.google.com/maps?cid=16208064945283098719'),
+        'legal_name' => env('BUSINESS_LEGAL_NAME'),
     ],
 
 ];
