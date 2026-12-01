@@ -654,10 +654,10 @@ class HomeController extends Controller
             'h1' => 'Custom Web Application Development Company in Kanpur',
         ],
         'saas-development' => [
-            'title' => 'SaaS Application Development Services',
-            'meta_title' => 'SaaS Application Development Company | Scalable Cloud Software',
-            'meta_description' => 'End-to-end SaaS application development, multi-tenant cloud architecture, subscription billing, and API integrations by Backend Coders India.',
-            'h1' => 'SaaS Application Development Services',
+            'title' => 'SaaS Product Development & Engineering Services',
+            'meta_title' => 'SaaS Product Development & Engineering Services | Backend Coders India',
+            'meta_description' => 'End-to-end SaaS product development and engineering services, multi-tenant cloud architecture, subscription billing, and API integrations by Backend Coders India.',
+            'h1' => 'SaaS Product Development & Engineering Services',
         ],
         'ecommerce-development' => [
             'title' => 'Ecommerce Website Development Company in Kanpur',
@@ -666,10 +666,10 @@ class HomeController extends Controller
             'h1' => 'Ecommerce Website Development Company in Kanpur',
         ],
         'api-development' => [
-            'title' => 'API Development Services in Kanpur',
-            'meta_title' => 'API Development Services in Kanpur | Backend Coders India',
+            'title' => 'API Development Company in Kanpur',
+            'meta_title' => 'API Development Company in Kanpur | Backend Coders India',
             'meta_description' => 'Secure, well-documented RESTful APIs, third-party webhook integrations, and high-performance microservices architecture by Backend Coders India in Kanpur.',
-            'h1' => 'API Development Services in Kanpur',
+            'h1' => 'API Development Company in Kanpur',
         ],
         'startup-mvp-development' => [
             'title' => 'Startup MVP Development Company in Kanpur',

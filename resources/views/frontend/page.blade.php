@@ -159,9 +159,9 @@
             'offer' => null,
         ],
         'saas-development' => [
-            'name' => 'SaaS Application Development Services',
+            'name' => 'SaaS Product Development & Engineering Services',
             'serviceType' => 'SaaS Platform Development',
-            'description' => 'End-to-end SaaS application development, multi-tenant cloud architecture, subscription billing, and API integrations by Backend Coders India.',
+            'description' => 'End-to-end SaaS product development and engineering services, multi-tenant cloud architecture, subscription billing, and API integrations by Backend Coders India.',
             'areaServed' => [
                 ['@type' => 'Country', 'name' => 'India'],
             ],
@@ -179,10 +179,12 @@
             'offer' => null,
         ],
         'api-development' => [
-            'name' => 'API Development & Systems Integration Services',
+            'name' => 'API Development Company in Kanpur',
             'serviceType' => 'API Development & Systems Integration',
-            'description' => 'Secure, well-documented RESTful APIs, third-party webhook integrations, and high-performance microservices architecture.',
+            'description' => 'Secure, well-documented RESTful APIs, third-party webhook integrations, and high-performance microservices architecture in Kanpur.',
             'areaServed' => [
+                ['@type' => 'City', 'name' => 'Kanpur'],
+                ['@type' => 'State', 'name' => 'Uttar Pradesh'],
                 ['@type' => 'Country', 'name' => 'India'],
             ],
             'offer' => null,

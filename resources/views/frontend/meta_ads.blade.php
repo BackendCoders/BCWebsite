@@ -12,8 +12,7 @@
 
     <div>
       <h1 class="text-4xl font-bold leading-tight text-gray-900">
-      Drive High-Converting Leads with <br>
-        <span class="text-[#FD5528]">Meta Ads (Facebook & Instagram)</span>
+        Meta Ads Management Services <span class="text-[#FD5528]">in Kanpur</span>
       </h1>
 
       <p class="mt-6 text-gray-600">

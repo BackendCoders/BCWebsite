@@ -12,8 +12,7 @@
 
     <div>
       <h1 class="text-4xl font-bold leading-tight text-gray-900">
-        Build Authority & Drive Growth with <br>
-        <span class="text-[#FD5528]">Content Marketing</span>
+        Content Marketing Services <span class="text-[#FD5528]">in Kanpur</span>
       </h1>
 
       <p class="mt-6 text-gray-600">
