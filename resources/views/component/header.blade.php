@@ -9,6 +9,19 @@
     $softwareMenuItems = $menuItems->filter(fn ($item) =>
         \App\Models\MenuItem::normalizeType($item->type) === \App\Models\MenuItem::TYPE_SOFTWARE
     );
+
+    $resolveMenuUrl = function (string $slug): string {
+        if (in_array($slug, ['seo', 'seo-services'], true)) {
+            return route('frontend.seo');
+        }
+
+        $canonicalSlugMap = [
+            'meta' => 'meta-ads',
+            'content-marketing-to-rank-on-google' => 'content-marketing',
+        ];
+
+        return route('frontend.page', $canonicalSlugMap[$slug] ?? $slug);
+    };
 @endphp
 
 <!-- TOP BAR -->
@@ -138,7 +151,7 @@ backdrop-blur">
                                 @forelse($digitalMenuItems as $item)
                                     @if($item->page && $item->page->slug !== 'digital-marketing-agency-kanpur')
                                         <li class="rounded-lg px-3 py-2 transition hover:bg-orange-50 hover:text-[#C2410C]">
-                                            <a class="block" href="{{ in_array($item->page->slug, ['seo', 'seo-services']) ? route('frontend.seo') : route('frontend.page', $item->page->slug) }}">
+                                            <a class="block" href="{{ $resolveMenuUrl($item->page->slug) }}">
                                                 {{ $item->title }}
                                             </a>
                                         </li>
@@ -160,7 +173,7 @@ backdrop-blur">
                                 @forelse($softwareMenuItems as $item)
                                     @if($item->page && !in_array($item->page->slug, ['software-company-kanpur', 'it-company-in-kanpur-web-software-digital-services-backend-coders-india'], true))
                                         <li class="rounded-lg px-3 py-2 transition hover:bg-orange-50 hover:text-[#C2410C]">
-                                            <a class="block" href="{{ $item->page->slug === 'seo-services' ? route('frontend.seo') : route('frontend.page', $item->page->slug) }}">
+                                            <a class="block" href="{{ $resolveMenuUrl($item->page->slug) }}">
                                                 {{ $item->title }}
                                             </a>
                                         </li>
@@ -279,7 +292,7 @@ backdrop-blur">
                             </a>
                             @forelse($digitalMenuItems as $item)
                                 @if($item->page && $item->page->slug !== 'digital-marketing-agency-kanpur')
-                                    <a href="{{ in_array($item->page->slug, ['seo', 'seo-services']) ? route('frontend.seo') : route('frontend.page', $item->page->slug) }}"
+                                    <a href="{{ $resolveMenuUrl($item->page->slug) }}"
                                        data-mobile-menu-link
                                        class="block rounded-lg px-3 py-2.5 text-[14px] leading-snug transition hover:bg-orange-50 hover:text-[#C2410C] sm:py-2">
                                         {{ $item->title }}
@@ -305,7 +318,7 @@ backdrop-blur">
                             </a>
                             @forelse($softwareMenuItems as $item)
                                 @if($item->page && !in_array($item->page->slug, ['software-company-kanpur', 'it-company-in-kanpur-web-software-digital-services-backend-coders-india'], true))
-                                    <a href="{{ $item->page->slug === 'seo-services' ? route('frontend.seo') : route('frontend.page', $item->page->slug) }}"
+                                    <a href="{{ $resolveMenuUrl($item->page->slug) }}"
                                        data-mobile-menu-link
                                        class="block rounded-lg px-3 py-2.5 text-[14px] leading-snug transition hover:bg-orange-50 hover:text-[#C2410C] sm:py-2">
                                         {{ $item->title }}
