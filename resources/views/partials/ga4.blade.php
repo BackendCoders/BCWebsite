@@ -1,9 +1,13 @@
 @php
     $ga4MeasurementId = trim((string) config('services.ga4.measurement_id', 'G-T5Y8JWD332'));
+    $hasValidGa4 = $ga4MeasurementId !== '' && ! str_contains(strtolower($ga4MeasurementId), 'undefined');
+    $gtmId = trim((string) config('services.ga4.gtm_id', 'GTM-WLWCJJ7N'));
 @endphp
-@if($ga4MeasurementId !== '' && ! str_contains(strtolower($ga4MeasurementId), 'undefined'))
+@if($hasValidGa4)
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id={{ $ga4MeasurementId }}"></script>
+@endif
+@if($hasValidGa4 || $gtmId !== '')
 <script>
   (function () {
     if (window.__bciGa4Initialized) return;
@@ -47,14 +51,20 @@
       }
       recentEvents[dedupKey] = now;
 
+      @if($hasValidGa4)
       window.gtag('event', cleanName, safeParams);
+      @else
+      window.dataLayer.push(Object.assign({ event: cleanName }, safeParams));
+      @endif
       return true;
     };
 
+    @if($hasValidGa4)
     window.gtag('js', new Date());
     window.gtag('config', @json($ga4MeasurementId), {
       send_page_view: true
     });
+    @endif
   })();
 </script>
 @endif

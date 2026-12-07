@@ -6,37 +6,13 @@
     $gtmId = trim((string) config('services.ga4.gtm_id', 'GTM-WLWCJJ7N'));
   @endphp
   @if($gtmId !== '')
-  <!-- Google Tag Manager (deferred on interaction) -->
+  <!-- Google Tag Manager -->
   <script>
-    (function() {
-      let gtmLoaded = false;
-      const events = ['pointerdown', 'touchstart', 'scroll', 'keydown', 'mousemove'];
-
-      function loadGtm() {
-        if (gtmLoaded) return;
-        gtmLoaded = true;
-
-        events.forEach(function(evt) {
-          window.removeEventListener(evt, loadGtm, { passive: true });
-        });
-
-        (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-        new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-        j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-        'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-        })(window,document,'script','dataLayer',@json($gtmId));
-      }
-
-      events.forEach(function(evt) {
-        window.addEventListener(evt, loadGtm, { once: true, passive: true });
-      });
-
-      if ('requestIdleCallback' in window) {
-        requestIdleCallback(function() { setTimeout(loadGtm, 2000); });
-      } else {
-        setTimeout(loadGtm, 3000);
-      }
-    })();
+    (function(w,d,s,l,i){if(w.__bciGtmLoaded)return;w.__bciGtmLoaded=true;w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer',@json($gtmId));
   </script>
   @endif
 
@@ -239,7 +215,9 @@
 
 @stack('head')
 
-@vite([ 'resources/js/app.js'])
+@if (! request()->routeIs('frontend.index'))
+    @vite(['resources/js/app.js'])
+@endif
 
 @php
     $appCss = null;
@@ -613,7 +591,7 @@ h1, h2, h3, h4, h5, h6 {
         <div id="contactMenu"
             class="absolute bottom-20 right-0 w-64 space-y-2 rounded-2xl border bg-white p-3 opacity-0 shadow-2xl transition-all duration-300 pointer-events-none invisible translate-y-5 scale-95 origin-bottom-right">
             <a href="tel:+919140092133" class="flex items-center gap-3 rounded-xl p-3 hover:bg-orange-50" aria-label="Call Us">
-                <img src="{{ asset('assets/icons/phone.png') }}" width="24" height="24" loading="lazy" decoding="async" class="w-6 h-6" alt="Call Backend Coders India">
+                <img src="{{ asset('assets/icons/call.png') }}" width="24" height="24" loading="lazy" decoding="async" class="w-6 h-6" alt="Call Backend Coders India">
                 <span>Call Us</span>
             </a>
 
