@@ -2104,8 +2104,16 @@ Understand goals, audience, scope, and technical needs.
                   hover:text-[#9A3412] hover:decoration-[#FD5528]">
                   custom web applications
                 </a>,
-                along with SaaS platforms, ERP and POS
-                systems, and mobile apps for businesses that have outgrown
+                along with SaaS platforms, mobile apps, and business management software from a
+                <a
+                  href="https://backendcodersindia.com/page/erp-pos-software"
+                  class="font-semibold text-[#C2410C]
+                   decoration-[#FD5528]/30 
+                  transition-colors duration-200
+                  hover:text-[#9A3412] hover:decoration-[#FD5528]">
+                  CRM &amp; ERP software company in Kanpur
+                </a>
+                for businesses that have outgrown
                 off-the-shelf tools. It also provides
                 <a
                   href="https://backendcodersindia.com/page/local-seo"

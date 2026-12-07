@@ -213,6 +213,12 @@ decoding="async"
   </ul>
 
 
+  <div class="rounded-2xl border border-orange-100 bg-[#FFF7F3] p-4 text-xs sm:text-sm text-gray-700 leading-relaxed">
+    Looking for GST billing, inventory, or business automation? Visit our
+    <a href="https://backendcodersindia.com/page/erp-pos-software" class="font-semibold text-[#FD5528] hover:underline">CRM &amp; ERP software company in Kanpur</a>
+    service page for modules, deliverables, and implementation details.
+  </div>
+
     <!-- SOCIAL -->
   <div class="pt-4 border-t border-gray-100">
 

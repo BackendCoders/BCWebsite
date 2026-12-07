@@ -667,10 +667,10 @@ class HomeController extends Controller
             'h1' => 'Mobile App Development Company in Kanpur',
         ],
         'erp-pos-software' => [
-            'title' => 'CRM & ERP Software Company in Kanpur, India | Backend Coders',
-            'meta_title' => 'CRM & ERP Software Company in Kanpur, India | Backend Coders',
+            'title' => 'CRM & ERP Software Development Company in Kanpur',
+            'meta_title' => 'CRM & ERP Software Company in Kanpur | Backend Coders India',
             'meta_description' => 'Looking for a CRM & ERP Software Company in Kanpur? Simplify business operations with GST billing, inventory management and sales tracking. Request a free demo!',
-            'h1' => 'CRM & ERP Software Company in Kanpur, India',
+            'h1' => 'CRM & ERP Software Development Company in Kanpur',
         ],
         'custom-web-applications' => [
             'title' => 'Custom Web Application Development Company in Kanpur',
