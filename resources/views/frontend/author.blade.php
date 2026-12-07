@@ -105,7 +105,7 @@
                     Articles by {{ $author->name }}
                 </h2>
                 <span class="rounded-full bg-white px-3.5 py-1 text-xs font-semibold text-slate-600 ring-1 ring-slate-200">
-                    {{ $blogs->count() }} {{ Str::plural('article', $blogs->count()) }}
+                    {{ $blogs->total() }} {{ Str::plural('article', $blogs->total()) }}
                 </span>
             </div>
 
@@ -142,6 +142,12 @@
                         </article>
                     @endforeach
                 </div>
+
+                @if($blogs->hasPages())
+                    <div class="mt-8">
+                        {{ $blogs->links() }}
+                    </div>
+                @endif
             @endif
         </div>
     </div>

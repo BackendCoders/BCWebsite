@@ -350,9 +350,9 @@ class HomeController extends Controller
             ->with('category')
             ->latest('published_at')
             ->latest()
-            ->get();
+            ->paginate(12);
 
-        abort_if($blogs->isEmpty(), 404);
+        abort_if($blogs->total() === 0, 404);
 
         $page = new Page();
         $page->title = $author->name . ($author->designation ? ' — ' . $author->designation : '');
