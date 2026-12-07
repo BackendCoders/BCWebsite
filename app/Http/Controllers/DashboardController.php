@@ -12,6 +12,7 @@ use App\Models\Service;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Storage;
 
 class DashboardController extends Controller
 {
@@ -33,6 +34,7 @@ class DashboardController extends Controller
             'recentContacts' => Contact::latest()->take(5)->get(),
             'recentProjects' => Project::latest()->take(6)->get(),
             'recentServices' => Service::latest()->take(6)->get(),
+            'reviewStats' => $this->getReviewStats(),
         ]);
     }
 
@@ -182,7 +184,7 @@ class DashboardController extends Controller
                 'visitor_count' => $a->visitor_id ? ($visitorCounts[$a->visitor_id] ?? 1) : 1,
                 'status' => $a->status ?? 'new',
                 'created_at' => $a->created_at,
-                'detail_url' => $a->resume ? asset('storage/' . $a->resume) : null,
+                'detail_url' => route('leads.show', $a),
                 'delete_url' => route('leads.destroy', $a),
                 'extra' => 'Position: ' . $a->position,
             ]);
@@ -298,17 +300,171 @@ class DashboardController extends Controller
         ]);
     }
 
+    public function reviews(Request $request)
+    {
+        $status = (string) $request->input('status', 'all');
+        $search = trim((string) $request->input('search'));
+        $workflowReady = Contact::reviewWorkflowReady();
+
+        $query = Contact::query()->latest();
+
+        if ($workflowReady && $status !== 'all' && array_key_exists($status, Contact::REVIEW_STATUSES)) {
+            if ($status === 'follow_up_due') {
+                $query->where('review_opted_out', false)
+                    ->where(function ($q) {
+                        $q->where('review_status', 'follow_up_due')
+                            ->orWhere(function ($sub) {
+                                $sub->where('review_status', 'request_sent')
+                                    ->whereDate('review_follow_up_at', '<=', today());
+                            });
+                    });
+            } else {
+                $query->where('review_status', $status);
+            }
+        }
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('first_name', 'like', "%{$search}%")
+                    ->orWhere('last_name', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%")
+                    ->orWhere('phone', 'like', "%{$search}%")
+                    ->orWhere('project_name', 'like', "%{$search}%");
+            });
+        }
+
+        return view('inquiry.reviews', [
+            'contacts' => $query->paginate(15)->withQueryString(),
+            'reviewStats' => $this->getReviewStats(),
+            'googleReviewUrl' => config('services.google_business.review_url', 'https://g.page/r/CV9oD5gxne7gEBM/review'),
+            'statusFilter' => $status,
+            'search' => $search,
+            'workflowReady' => $workflowReady,
+        ]);
+    }
+
     public function markReviewRequested(Contact $contact)
     {
+        if (Contact::reviewWorkflowReady() && $contact->review_opted_out) {
+            return back()->with('info', 'This client has opted out of review invitations.');
+        }
+
         if ($contact->review_requested_at) {
             return back()->with('info', 'A Google review invitation has already been recorded for this client.');
         }
 
-        $contact->update([
+        $payload = [
             'review_requested_at' => now(),
-        ]);
+        ];
+
+        if (Contact::reviewWorkflowReady()) {
+            $payload['review_status'] = 'request_sent';
+            $payload['review_last_contacted_at'] = now();
+            $payload['review_follow_up_at'] = now()->addDays(5)->toDateString();
+        }
+
+        $contact->update($payload);
 
         return back()->with('success', 'Google review invitation status recorded.');
+    }
+
+    public function updateReviewStatus(Request $request, Contact $contact)
+    {
+        if (! Contact::reviewWorkflowReady()) {
+            return back()->with('info', 'Run pending database migrations before updating extended review statuses.');
+        }
+
+        $validated = $request->validate([
+            'project_name' => ['nullable', 'string', 'max:255'],
+            'project_completed_at' => ['nullable', 'date'],
+            'review_status' => ['required', 'string', 'in:' . implode(',', array_keys(Contact::REVIEW_STATUSES))],
+            'review_follow_up_at' => ['nullable', 'date'],
+            'review_opted_out' => ['nullable', 'boolean'],
+        ]);
+
+        $optedOut = $request->boolean('review_opted_out') || $validated['review_status'] === 'opted_out';
+        $nextStatus = $optedOut ? 'opted_out' : $validated['review_status'];
+
+        if ($contact->review_opted_out && ! $optedOut && $nextStatus === 'request_sent') {
+            return back()->withErrors(['review_status' => 'Client previously opted out. Clear opt-out before sending a request.']);
+        }
+
+        if ($nextStatus === 'request_sent' && $contact->review_status === 'request_sent' && $contact->review_requested_at) {
+            return back()->with('info', 'Duplicate request prevented: invitation already marked as sent on ' . $contact->review_requested_at->format('d M, Y') . '.');
+        }
+
+        $payload = [
+            'project_name' => $validated['project_name'] ?? $contact->project_name,
+            'project_completed_at' => $validated['project_completed_at'] ?? $contact->project_completed_at,
+            'review_status' => $nextStatus,
+            'review_follow_up_at' => $validated['review_follow_up_at'] ?? $contact->review_follow_up_at,
+            'review_opted_out' => $optedOut,
+        ];
+
+        if ($nextStatus === 'request_sent') {
+            $payload['review_requested_at'] = $contact->review_requested_at ?? now();
+            $payload['review_last_contacted_at'] = now();
+            $payload['review_follow_up_at'] = $payload['review_follow_up_at'] ?? now()->addDays(5)->toDateString();
+        } elseif ($nextStatus === 'follow_up_due') {
+            $payload['review_follow_up_at'] = $payload['review_follow_up_at'] ?? today()->toDateString();
+        } elseif (in_array($nextStatus, ['review_received', 'completed'], true)) {
+            $payload['review_received_at'] = $contact->review_received_at ?? now();
+        }
+
+        $contact->update($payload);
+
+        return back()->with('success', 'Client review workflow updated.');
+    }
+
+    private function getReviewStats(): array
+    {
+        $requestsSent = Contact::whereNotNull('review_requested_at')->count();
+
+        if (! Contact::reviewWorkflowReady()) {
+            return [
+                'reviewsThisMonth' => 0,
+                'reviewsThisWeek' => 0,
+                'weeklyTarget' => '2–4',
+                'requestsSent' => $requestsSent,
+                'pendingFollowUps' => 0,
+                'eligibleCount' => 0,
+                'lastReviewDate' => null,
+            ];
+        }
+
+        $reviewsThisMonth = Contact::whereNotNull('review_received_at')
+            ->where('review_received_at', '>=', now()->startOfMonth())
+            ->count();
+
+        $reviewsThisWeek = Contact::whereNotNull('review_received_at')
+            ->where('review_received_at', '>=', now()->startOfWeek())
+            ->count();
+
+        $pendingFollowUps = Contact::where('review_opted_out', false)
+            ->where(function ($q) {
+                $q->where('review_status', 'follow_up_due')
+                    ->orWhere(function ($sub) {
+                        $sub->where('review_status', 'request_sent')
+                            ->whereDate('review_follow_up_at', '<=', today());
+                    });
+            })
+            ->count();
+
+        $eligibleCount = Contact::where('review_opted_out', false)
+            ->where('review_status', 'eligible')
+            ->count();
+
+        $lastReviewDate = Contact::whereNotNull('review_received_at')->max('review_received_at');
+
+        return [
+            'reviewsThisMonth' => $reviewsThisMonth,
+            'reviewsThisWeek' => $reviewsThisWeek,
+            'weeklyTarget' => '2–4',
+            'requestsSent' => $requestsSent,
+            'pendingFollowUps' => $pendingFollowUps,
+            'eligibleCount' => $eligibleCount,
+            'lastReviewDate' => $lastReviewDate ? \Illuminate\Support\Carbon::parse($lastReviewDate) : null,
+        ];
     }
 
     public function destroyContact(Contact $contact)
@@ -323,5 +479,23 @@ class DashboardController extends Controller
         $application->delete();
 
         return redirect()->route('leads.index')->with('success', 'Application deleted successfully.');
+    }
+
+    public function showApplication(CareerApplication $application)
+    {
+        return view('inquiry.application-show', compact('application'));
+    }
+
+    public function applicationResume(CareerApplication $application, Request $request)
+    {
+        abort_unless($application->resume && Storage::disk('public')->exists($application->resume), 404);
+
+        $path = Storage::disk('public')->path($application->resume);
+        $mimeType = Storage::disk('public')->mimeType($application->resume) ?: 'application/octet-stream';
+        $filename = basename($application->resume);
+
+        return $request->boolean('download')
+            ? response()->download($path, $filename, ['Content-Type' => $mimeType])
+            : response()->file($path, ['Content-Type' => $mimeType, 'X-Content-Type-Options' => 'nosniff']);
     }
 }

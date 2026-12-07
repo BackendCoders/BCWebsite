@@ -14,7 +14,6 @@ use App\Http\Controllers\ContactController;
 use App\Http\Controllers\SolutionController;
 use App\Http\Controllers\ServiceDetailController;
 use App\Http\Controllers\PageController;
-use App\Http\Controllers\HeroController;
 use App\Http\Controllers\SectionController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\MenuItemController;
@@ -561,14 +560,22 @@ Route::middleware(['auth'])->group(function () {
         ->name('submissions.index');
     Route::get('/leads', [DashboardController::class, 'leads'])
         ->name('leads.index');
+    Route::get('/leads/{application}', [DashboardController::class, 'showApplication'])
+        ->name('leads.show');
+    Route::get('/leads/{application}/resume', [DashboardController::class, 'applicationResume'])
+        ->name('leads.resume');
     Route::delete('/leads/{application}', [DashboardController::class, 'destroyApplication'])
         ->name('leads.destroy');
     Route::get('/contact-leads', [DashboardController::class, 'contacts'])
         ->name('contacts.index');
+    Route::get('/reviews', [DashboardController::class, 'reviews'])
+        ->name('reviews.index');
     Route::get('/contact-leads/{contact}', [DashboardController::class, 'showContact'])
         ->name('contacts.show');
     Route::post('/contact-leads/{contact}/review-requested', [DashboardController::class, 'markReviewRequested'])
         ->name('contacts.review-requested');
+    Route::post('/contact-leads/{contact}/review-status', [DashboardController::class, 'updateReviewStatus'])
+        ->name('contacts.review-status');
     Route::delete('/contact-leads/{contact}', [DashboardController::class, 'destroyContact'])
         ->name('contacts.destroy');
 

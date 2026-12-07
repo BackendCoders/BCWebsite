@@ -127,6 +127,42 @@
             </div>
         </section>
 
+        @if(isset($reviewStats))
+        <section class="rounded-[2rem] border border-slate-200/70 bg-white/90 p-6 shadow-xl shadow-slate-200/40 backdrop-blur-xl">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-[0.2em] text-[#FD5528]">Google Review Target Tracker</p>
+                    <h3 class="mt-1 text-xl font-semibold text-slate-900">Verified client review progress (Target: {{ $reviewStats['weeklyTarget'] }}/week)</h3>
+                </div>
+                <a href="{{ route('reviews.index') }}" class="rounded-xl bg-[#FD5528] px-4 py-2 text-xs font-semibold text-white shadow hover:bg-[#e94c20] transition">
+                    Manage Review Invitations &rarr;
+                </a>
+            </div>
+            <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                <div class="rounded-2xl border border-slate-200/70 bg-slate-50 p-4">
+                    <p class="text-xs font-medium text-slate-500">Reviews This Month</p>
+                    <p class="mt-2 text-2xl font-bold text-slate-900">{{ $reviewStats['reviewsThisMonth'] }}</p>
+                </div>
+                <div class="rounded-2xl border border-slate-200/70 bg-slate-50 p-4">
+                    <p class="text-xs font-medium text-slate-500">This Week (Target {{ $reviewStats['weeklyTarget'] }})</p>
+                    <p class="mt-2 text-2xl font-bold text-slate-900">{{ $reviewStats['reviewsThisWeek'] }}</p>
+                </div>
+                <div class="rounded-2xl border border-slate-200/70 bg-slate-50 p-4">
+                    <p class="text-xs font-medium text-slate-500">Requests Sent</p>
+                    <p class="mt-2 text-2xl font-bold text-slate-900">{{ $reviewStats['requestsSent'] }}</p>
+                </div>
+                <div class="rounded-2xl border border-slate-200/70 bg-slate-50 p-4">
+                    <p class="text-xs font-medium text-slate-500">Pending Follow-ups</p>
+                    <p class="mt-2 text-2xl font-bold text-[#FD5528]">{{ $reviewStats['pendingFollowUps'] }}</p>
+                </div>
+                <div class="rounded-2xl border border-slate-200/70 bg-slate-50 p-4">
+                    <p class="text-xs font-medium text-slate-500">Last Verified Review</p>
+                    <p class="mt-2 text-sm font-bold text-slate-900">{{ $reviewStats['lastReviewDate'] ? $reviewStats['lastReviewDate']->format('d M, Y') : 'None verified yet' }}</p>
+                </div>
+            </div>
+        </section>
+        @endif
+
         <section class="grid gap-6 xl:grid-cols-12">
             <div class="xl:col-span-12">
                 <div class="rounded-[2rem] border border-slate-200/70 bg-white/90 p-6 shadow-xl shadow-slate-200/40 backdrop-blur-xl">

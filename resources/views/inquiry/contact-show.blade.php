@@ -106,7 +106,9 @@
             <!-- Google Review Client Invitation Card -->
             @php
                 $reviewUrl = $googleReviewUrl ?? config('services.google_business.review_url', 'https://g.page/r/CV9oD5gxne7gEBM/review');
-                $reviewInviteMessage = "Thank you for choosing Backend Coders India for your SEO services. We value your feedback and would appreciate it if you could share your experience through an honest Google review. Your feedback helps us improve our services and helps other businesses make informed decisions.\n\nShare your review here: {$reviewUrl}";
+                $reviewInviteMessage = $contact->googleReviewInviteMessage($reviewUrl);
+                $whatsAppReviewUrl = $contact->whatsAppReviewUrl($reviewUrl);
+                $reviewStatusLabel = \App\Models\Contact::REVIEW_STATUSES[$contact->review_status ?? 'not_eligible'] ?? 'Not Yet Eligible';
             @endphp
             <div class="rounded-[2rem] border border-slate-200/70 bg-white/90 p-6 shadow-xl shadow-slate-200/40 backdrop-blur-xl">
                 <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
@@ -114,40 +116,88 @@
                         <p class="text-xs font-semibold uppercase tracking-[0.2em] text-[#FD5528]">Google Review Acquisition</p>
                         <p class="text-xs text-slate-500 mt-0.5">Invite genuine clients to share an honest Google review (no incentives or filtering).</p>
                     </div>
-                    @if($contact->review_requested_at)
-                        <span class="rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-700">
-                            Requested {{ $contact->review_requested_at->format('d M, Y') }}
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
+                            {{ $reviewStatusLabel }}
                         </span>
-                    @else
-                        <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-                            Not Requested Yet
-                        </span>
-                    @endif
-                </div>
-
-                <div class="mt-4 space-y-3">
-                    <textarea id="googleReviewInviteText" rows="4" readonly class="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 leading-relaxed">{{ $reviewInviteMessage }}</textarea>
-
-                    <div class="flex flex-wrap items-center gap-2.5">
-                        @if($contact->email)
-                            <a href="mailto:{{ $contact->email }}?subject={{ rawurlencode('Your Feedback on Backend Coders India') }}&body={{ rawurlencode($reviewInviteMessage) }}" class="inline-flex items-center gap-1.5 rounded-xl bg-[#FD5528] px-4 py-2 text-xs font-semibold text-white shadow hover:bg-[#e94c20] transition">
-                                Email Review Invite
-                            </a>
-                        @endif
-
-                        <button type="button" onclick="navigator.clipboard?.writeText(document.getElementById('googleReviewInviteText').value)" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
-                            Copy Message
-                        </button>
-
-                        @if(! $contact->review_requested_at)
-                            <form action="{{ route('contacts.review-requested', $contact) }}" method="POST">
-                                @csrf
-                                <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 transition">
-                                    Mark Review Requested
-                                </button>
-                            </form>
+                        @if($contact->review_requested_at)
+                            <span class="rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-700">
+                                Requested {{ $contact->review_requested_at->format('d M, Y') }}
+                            </span>
                         @endif
                     </div>
+                </div>
+
+                <div class="mt-4 space-y-4">
+                    <textarea id="googleReviewInviteText" rows="8" readonly class="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 leading-relaxed">{{ $reviewInviteMessage }}</textarea>
+
+                    @if($contact->review_opted_out)
+                        <div class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">
+                            This client has opted out of review invitations. Do not send follow-ups unless preferences are updated.
+                        </div>
+                    @else
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            @if($whatsAppReviewUrl)
+                                <a href="{{ $whatsAppReviewUrl }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow hover:bg-emerald-700 transition">
+                                    Send via WhatsApp
+                                </a>
+                            @endif
+
+                            @if($contact->email)
+                                <a href="mailto:{{ $contact->email }}?subject={{ rawurlencode('Your Feedback on Backend Coders India') }}&body={{ rawurlencode($reviewInviteMessage) }}" class="inline-flex items-center gap-1.5 rounded-xl bg-[#FD5528] px-4 py-2 text-xs font-semibold text-white shadow hover:bg-[#e94c20] transition">
+                                    Email Review Invite
+                                </a>
+                            @endif
+
+                            <button type="button" onclick="navigator.clipboard?.writeText(document.getElementById('googleReviewInviteText').value)" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
+                                Copy Message
+                            </button>
+
+                            @if(! $contact->review_requested_at)
+                                <form action="{{ route('contacts.review-requested', $contact) }}" method="POST">
+                                    @csrf
+                                    <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 transition">
+                                        Mark Review Requested
+                                    </button>
+                                </form>
+                            @endif
+                        </div>
+                    @endif
+
+                    @if(\App\Models\Contact::reviewWorkflowReady())
+                        <form action="{{ route('contacts.review-status', $contact) }}" method="POST" class="mt-4 grid gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 sm:grid-cols-2">
+                            @csrf
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600">Completed Project / Service</label>
+                                <input type="text" name="project_name" value="{{ old('project_name', $contact->project_name) }}" placeholder="e.g. Custom Business Website" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600">Completion Date</label>
+                                <input type="date" name="project_completed_at" value="{{ old('project_completed_at', optional($contact->project_completed_at)->format('Y-m-d')) }}" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600">Review Workflow Status</label>
+                                <select name="review_status" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900">
+                                    @foreach(\App\Models\Contact::REVIEW_STATUSES as $key => $label)
+                                        <option value="{{ $key }}" @selected(old('review_status', $contact->review_status ?? 'not_eligible') === $key)>{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600">Next Follow-up Date</label>
+                                <input type="date" name="review_follow_up_at" value="{{ old('review_follow_up_at', optional($contact->review_follow_up_at)->format('Y-m-d')) }}" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900">
+                            </div>
+                            <div class="sm:col-span-2 flex flex-wrap items-center justify-between gap-3 pt-1">
+                                <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700">
+                                    <input type="checkbox" name="review_opted_out" value="1" @checked($contact->review_opted_out) class="rounded border-slate-300 text-[#FD5528]">
+                                    Client opted out of review invitations
+                                </label>
+                                <button type="submit" class="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 transition">
+                                    Save Review Status
+                                </button>
+                            </div>
+                        </form>
+                    @endif
                 </div>
             </div>
 

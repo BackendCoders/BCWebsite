@@ -77,6 +77,13 @@
                         <span class="font-medium text-slate-600">{{ $project->completed_at?->format('M Y') ?? 'In progress' }}</span>
                     </div>
 
+                    @if($project->completed_at)
+                        <div class="flex items-center justify-between rounded-2xl border border-orange-100 bg-orange-50/70 px-4 py-2.5 text-xs">
+                            <span class="font-medium text-slate-700">Handover check: Google review invitation sent</span>
+                            <a href="{{ route('reviews.index') }}" class="font-semibold text-[#FD5528] hover:underline">Manage &rarr;</a>
+                        </div>
+                    @endif
+
                     <div class="flex items-center justify-between gap-2">
                         <div class="inline-flex gap-2">
                             <a href="{{ route('projects.show', $project) }}" class="rounded-xl bg-slate-900/10 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-900/20">

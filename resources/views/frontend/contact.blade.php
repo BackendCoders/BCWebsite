@@ -201,8 +201,8 @@ decoding="async"
             Google Rating
           </h3>
           <p class="mt-2 text-sm text-gray-600">
-            <a href="https://g.page/r/CV9oD5gxne7gEBM/review" target="_blank" rel="noopener noreferrer" class="font-medium text-[#FD5528] hover:underline">
-              Review us on Google &rarr;
+            <a href="{{ config('services.google_business.review_url', 'https://g.page/r/CV9oD5gxne7gEBM/review') }}" target="_blank" rel="noopener noreferrer" class="font-medium text-[#FD5528] hover:underline">
+              Share Your Experience on Google &rarr;
             </a>
           </p>
         </div>

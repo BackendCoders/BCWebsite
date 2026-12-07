@@ -57,6 +57,11 @@
         <li><a href="{{ route('frontend.faq') }}" class="hover:text-[#FD5528]">FAQs</a></li>
         <li><a href="{{ route('frontend.help') }}" class="hover:text-[#FD5528]">Help</a></li>
         <li><a href="{{ route('frontend.contact') }}" class="hover:text-[#FD5528]">Support</a></li>
+        <li>
+          <a href="{{ config('services.google_business.review_url', 'https://g.page/r/CV9oD5gxne7gEBM/review') }}" target="_blank" rel="noopener noreferrer" class="hover:text-[#FD5528]">
+            Share Your Experience on Google
+          </a>
+        </li>
       </ul>
     </div>
 
