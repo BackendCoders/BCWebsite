@@ -112,6 +112,7 @@ Route::get('/sitemap.xml', function () {
         'about-backend-coders-software-digital-marketing-company-in-kanpur',
         'software-digital-marketing-company-in-kanpur',
         'website-development-company-kanpur',
+        'website-development-company-in-kanpur',
         'seo-services',
         'seo-services-kanpur',
         'seo-company-kanpur',
@@ -369,6 +370,9 @@ Route::get('/web', function () {
 Route::get('/billing', fn () => redirect()->route('frontend.page', ['slug' => 'erp-pos-software'], 301));
 Route::get('/billing-software-kanpur', fn () => redirect()->route('frontend.page', ['slug' => 'erp-pos-software'], 301));
 Route::get('/page/website-development-company-kanpur', function () {
+    return redirect()->route('frontend.page', ['slug' => 'website-design-development'], 301);
+});
+Route::get('/page/website-development-company-in-kanpur', function () {
     return redirect()->route('frontend.page', ['slug' => 'website-design-development'], 301);
 });
 Route::get('/page/home', function () {

@@ -655,10 +655,10 @@ class HomeController extends Controller
 
     $servicePageDefinitions = [
         'website-design-development' => [
-            'title' => 'Website Design & Development Company in Kanpur',
-            'meta_title' => 'Website Design & Development Company in Kanpur | Backend Coders India',
-            'meta_description' => 'Custom, responsive, SEO-ready websites designed and engineered in Kanpur for local businesses, startups, and growing enterprises.',
-            'h1' => 'Website Design & Development Company in Kanpur',
+            'title' => 'Website Design and Development Company in Kanpur',
+            'meta_title' => 'Website Design and Development Company in Kanpur | Backend Coders India',
+            'meta_description' => 'Looking for a website development company in Kanpur? Backend Coders India builds professional, responsive and SEO-friendly business websites tailored to your requirements.',
+            'h1' => 'Website Design and Development Company in Kanpur',
         ],
         'mobile-app-development' => [
             'title' => 'Mobile App Development Company in Kanpur | Android & iOS – Backend Coders India',
