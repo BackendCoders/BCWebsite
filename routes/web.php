@@ -174,6 +174,17 @@ Route::get('/sitemap.xml', function () {
             'lastmod' => $project->updated_at?->toAtomString(),
         ]));
 
+    if (\App\Models\Blog::authorsTableReady()) {
+        $urls = $urls->merge(\App\Models\Author::query()
+            ->where('is_active', true)
+            ->whereHas('publishedBlogs')
+            ->get(['slug', 'updated_at'])
+            ->map(fn ($author) => [
+                'loc' => url('/author/'.$author->slug),
+                'lastmod' => $author->updated_at?->toAtomString(),
+            ]));
+    }
+
     $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
     foreach ($urls->unique('loc') as $item) {
         $lastModified = $item['lastmod'] ?? null;

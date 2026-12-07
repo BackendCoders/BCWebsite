@@ -79,7 +79,7 @@ class AuthorController extends Controller
             'bio' => ['nullable', 'string'],
             'photo' => ['nullable', 'string', 'max:500'],
             'photo_file' => ['nullable', 'image', 'max:2048'],
-            'linkedin_url' => ['nullable', 'url', 'max:500'],
+            'linkedin_url' => ['nullable', 'url', 'max:500', 'regex:/^https:\/\/(www\.)?linkedin\.com\/.+/i'],
             'twitter_url' => ['nullable', 'url', 'max:500'],
             'website_url' => ['nullable', 'url', 'max:500'],
             'is_active' => ['nullable', 'boolean'],

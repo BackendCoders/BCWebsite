@@ -352,6 +352,8 @@ class HomeController extends Controller
             ->latest()
             ->get();
 
+        abort_if($blogs->isEmpty(), 404);
+
         $page = new Page();
         $page->title = $author->name . ($author->designation ? ' — ' . $author->designation : '');
         $page->meta_title = $author->name . ' | Author | Backend Coders India';

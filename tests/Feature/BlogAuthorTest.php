@@ -160,5 +160,26 @@ class BlogAuthorTest extends TestCase
             'id' => $blog->id,
             'author_id' => $author->id,
         ]);
+
+        // Sitemap includes active author with published post
+        $this->get('/sitemap.xml')
+            ->assertOk()
+            ->assertSee(url('/author/' . $author->slug), false);
+
+        // Author with 0 published posts returns 404 (no empty author pages)
+        $emptyAuthor = Author::create([
+            'name' => 'Empty Author',
+            'slug' => 'empty-author',
+            'is_active' => true,
+        ]);
+        $this->get(route('frontend.author', $emptyAuthor->slug))->assertNotFound();
+
+        // Invalid LinkedIn URL rejected
+        $this->actingAs($user)
+            ->post(route('authors.store'), [
+                'name' => 'Bad LinkedIn',
+                'linkedin_url' => 'https://example.com/not-linkedin',
+            ])
+            ->assertSessionHasErrors('linkedin_url');
     }
 }
