@@ -625,7 +625,9 @@ class HomeController extends Controller
         }
 
         if ($page->sections && $page->sections->isNotEmpty()) {
-            return view('frontend.page', compact('page'));
+            $forcePageTitleH1 = true;
+
+        return view('frontend.page', compact('page', 'forcePageTitleH1'));
         }
 
         return view('frontend.meta_ads', compact('page'));
@@ -639,7 +641,7 @@ class HomeController extends Controller
         if (! $page) {
             $page = new Page();
             $page->slug = 'content-marketing';
-            $page->title = 'Content Marketing Services';
+            $page->title = 'Content Marketing Services in Kanpur';
             $page->meta_title = 'Content Marketing Services in Kanpur | Backend Coders India';
             $page->meta_description = 'Attract, engage, and convert your audience with powerful content marketing strategies. We create high-quality content that builds trust and drives long-term business growth.';
             $page->canonical_url = 'https://backendcodersindia.com/page/content-marketing';
@@ -647,7 +649,9 @@ class HomeController extends Controller
         }
 
         if ($page->sections && $page->sections->isNotEmpty()) {
-            return view('frontend.page', compact('page'));
+            $forcePageTitleH1 = true;
+
+        return view('frontend.page', compact('page', 'forcePageTitleH1'));
         }
 
         return view('frontend.content_marketing', compact('page'));
@@ -667,10 +671,10 @@ class HomeController extends Controller
             'h1' => 'Mobile App Development Company in Kanpur',
         ],
         'erp-pos-software' => [
-            'title' => 'CRM & ERP Software Development Company in Kanpur',
+            'title' => 'ERP & POS Software Company in Kanpur',
             'meta_title' => 'CRM & ERP Software Company in Kanpur | Backend Coders India',
             'meta_description' => 'Looking for a CRM & ERP Software Company in Kanpur? Simplify business operations with GST billing, inventory management and sales tracking. Request a free demo!',
-            'h1' => 'CRM & ERP Software Development Company in Kanpur',
+            'h1' => 'ERP & POS Software Company in Kanpur',
         ],
         'custom-web-applications' => [
             'title' => 'Custom Web Application Development Company in Kanpur',
@@ -685,16 +689,16 @@ class HomeController extends Controller
             'h1' => 'SaaS Product Development & Engineering Services',
         ],
         'ecommerce-development' => [
-            'title' => 'Ecommerce Website Development Company in Kanpur',
-            'meta_title' => 'Ecommerce Website Development Company in Kanpur | Backend Coders India',
+            'title' => 'Ecommerce Website Development in Kanpur',
+            'meta_title' => 'Ecommerce Website Development in Kanpur | Backend Coders India',
             'meta_description' => 'High-conversion online stores, custom carts, payment gateways, and scalable ecommerce software engineered in Kanpur by Backend Coders India.',
-            'h1' => 'Ecommerce Website Development Company in Kanpur',
+            'h1' => 'Ecommerce Website Development in Kanpur',
         ],
         'api-development' => [
-            'title' => 'API Development Company in Kanpur',
-            'meta_title' => 'API Development Company in Kanpur | Backend Coders India',
+            'title' => 'API Development & Integration Services in Kanpur',
+            'meta_title' => 'API Development & Integration Services in Kanpur | Backend Coders India',
             'meta_description' => 'Secure, well-documented RESTful APIs, third-party webhook integrations, and high-performance microservices architecture by Backend Coders India in Kanpur.',
-            'h1' => 'API Development Company in Kanpur',
+            'h1' => 'API Development & Integration Services in Kanpur',
         ],
         'startup-mvp-development' => [
             'title' => 'Startup MVP Development Company in Kanpur',
@@ -717,7 +721,9 @@ class HomeController extends Controller
         $page->canonical_url = 'https://backendcodersindia.com/page/' . $slug;
         $page->is_index = 1;
 
-        return view('frontend.page', compact('page'));
+        $forcePageTitleH1 = true;
+
+        return view('frontend.page', compact('page', 'forcePageTitleH1'));
     }
 
     $page = Page::with('sections.items')
@@ -796,7 +802,9 @@ class HomeController extends Controller
                         ->whereIn('slug', array_values(array_unique(array_merge([$slug], $alternateSlugs))))
                         ->firstOrFail();
 
-                return view('frontend.page', compact('page'));
+                $forcePageTitleH1 = true;
+
+        return view('frontend.page', compact('page', 'forcePageTitleH1'));
         }
 
         protected function resolveFallbackProject(string $slug): ?Project

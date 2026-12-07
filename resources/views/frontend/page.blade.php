@@ -137,7 +137,7 @@
             ],
         ],
         'erp-pos-software' => [
-            'name' => 'CRM & ERP Software Company in Kanpur, India',
+            'name' => 'ERP & POS Software Company in Kanpur',
             'serviceType' => 'CRM, ERP & POS Software Development',
             'description' => 'Custom CRM, ERP, and POS software solutions in Kanpur with automated GST billing, inventory management, and sales tracking.',
             'areaServed' => [
@@ -168,9 +168,9 @@
             'offer' => null,
         ],
         'ecommerce-development' => [
-            'name' => 'Custom E-Commerce Website Development Services',
+            'name' => 'Ecommerce Website Development in Kanpur',
             'serviceType' => 'E-Commerce Website Development',
-            'description' => 'High-conversion online stores, custom shopping carts, payment gateway integrations, and scalable ecommerce software engineered for modern retail brands.',
+            'description' => 'High-conversion online stores, custom shopping carts, payment gateway integrations, and scalable ecommerce software engineered in Kanpur.',
             'areaServed' => [
                 ['@type' => 'City', 'name' => 'Kanpur'],
                 ['@type' => 'State', 'name' => 'Uttar Pradesh'],
@@ -179,7 +179,7 @@
             'offer' => null,
         ],
         'api-development' => [
-            'name' => 'API Development Company in Kanpur',
+            'name' => 'API Development & Integration Services in Kanpur',
             'serviceType' => 'API Development & Systems Integration',
             'description' => 'Secure, well-documented RESTful APIs, third-party webhook integrations, and high-performance microservices architecture in Kanpur.',
             'areaServed' => [
@@ -445,7 +445,9 @@
                 @endif
 
                 <h1 class="text-4xl font-bold leading-tight text-slate-950 sm:text-5xl lg:text-6xl pb-2">
-                    @if($heroItem && $heroItem->title)
+                    @if(!empty($forcePageTitleH1) && $page && $page->title)
+                        {!! $page->title !!}
+                    @elseif($heroItem && $heroItem->title)
                         {!! $heroItem->title !!}
                     @elseif($heroSection && $heroSection->title)
                         {!! $heroSection->title !!}

@@ -35,7 +35,7 @@ class ErpPosSeoTest extends TestCase
 
         $response->assertOk()
             ->assertSee('<title>CRM &amp; ERP Software Company in Kanpur | Backend Coders India</title>', false)
-            ->assertSee('CRM &amp; ERP Software Development Company in Kanpur', false)
+            ->assertSee('ERP &amp; POS Software Company in Kanpur', false)
             ->assertSee('<link rel="canonical" href="https://backendcodersindia.com/page/erp-pos-software">', false)
             ->assertSee('"@type": "Service"', false)
             ->assertSee('"@type": "BreadcrumbList"', false);
