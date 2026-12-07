@@ -148,8 +148,12 @@ function initSwiper() {
             const before = originalSlides.slice(-count).map(makeClone);
             const after = originalSlides.slice(0, count).map(makeClone);
 
-            before.forEach((clone) => wrapper.insertBefore(clone, wrapper.firstChild));
-            after.forEach((clone) => wrapper.appendChild(clone));
+            const beforeFragment = document.createDocumentFragment();
+            const afterFragment = document.createDocumentFragment();
+            before.forEach((clone) => beforeFragment.appendChild(clone));
+            after.forEach((clone) => afterFragment.appendChild(clone));
+            wrapper.insertBefore(beforeFragment, wrapper.firstChild);
+            wrapper.appendChild(afterFragment);
 
             return { beforeCount: before.length, afterCount: after.length };
         };
@@ -312,7 +316,11 @@ function initSwiper() {
     window._swiperInit = true;
 }
 
-initSwiper();
+if (typeof window.requestAnimationFrame === "function") {
+    window.requestAnimationFrame(initSwiper);
+} else {
+    initSwiper();
+}
 window.initSwiper = initSwiper;
 
 const navLinks = document.querySelectorAll(".nav-link");

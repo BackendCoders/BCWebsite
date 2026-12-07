@@ -1428,7 +1428,11 @@ Understand goals, audience, scope, and technical needs.
 
                     <div class="px-6 sm:px-7 pb-6 pt-3 border-t border-gray-100 flex items-center justify-between">
                         <span class="text-xs sm:text-sm text-gray-500 font-medium">
-                            {{ $blog->author_name ?: 'Backend Coders' }}
+                            {{ in_array($blog->slug, [
+                                'how-to-choose-a-website-development-company',
+                                'how-to-choose-a-website-development-company-in-kanpur',
+                                'custom-web-application-development-company-in-india-build-smarter-software-for-business-growth',
+                            ], true) ? 'Ravindra Verma' : 'Backend Coders India Editorial Team' }}
                         </span>
                         <a
                             href="{{ route('frontend.blog-detail', ['slug' => $blog->slug]) }}"
@@ -1487,20 +1491,30 @@ Understand goals, audience, scope, and technical needs.
             track.scrollBy({ left: getScrollStep(), behavior: 'smooth' });
         });
 
+        let arrowRaf = null;
         function updateArrows() {
             const maxScroll = track.scrollWidth - track.clientWidth;
+            const scrollLeft = track.scrollLeft;
             if (maxScroll <= 5) {
                 prevBtn.disabled = true;
                 nextBtn.disabled = true;
             } else {
-                prevBtn.disabled = track.scrollLeft <= 5;
-                nextBtn.disabled = track.scrollLeft >= maxScroll - 5;
+                prevBtn.disabled = scrollLeft <= 5;
+                nextBtn.disabled = scrollLeft >= maxScroll - 5;
             }
         }
 
-        track.addEventListener('scroll', updateArrows, { passive: true });
-        window.addEventListener('resize', updateArrows, { passive: true });
-        updateArrows();
+        function scheduleArrowUpdate() {
+            if (arrowRaf !== null) return;
+            arrowRaf = window.requestAnimationFrame(function () {
+                arrowRaf = null;
+                updateArrows();
+            });
+        }
+
+        track.addEventListener('scroll', scheduleArrowUpdate, { passive: true });
+        window.addEventListener('resize', scheduleArrowUpdate, { passive: true });
+        scheduleArrowUpdate();
     });
 </script>
 <!-- END BLOG -->
