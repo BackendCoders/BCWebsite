@@ -260,7 +260,9 @@
 @endphp
 
 <link rel="stylesheet" href="{{ $appCss }}">
-@include('layout.blog-content-styles')
+@if(request()->routeIs('frontend.blog', 'frontend.blog-detail', 'frontend.blog-category', 'frontend.author'))
+    @include('layout.blog-content-styles')
+@endif
 
 <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
 <link rel="icon" type="image/png" href="{{ asset('assets/images/bci_icon.png') }}">

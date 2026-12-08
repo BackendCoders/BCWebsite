@@ -40,7 +40,7 @@
       
 
     <h2 class="inline-block text-xs sm:text-sm font-semibold uppercase tracking-[0.2em] my-4
-         text-[#FD5528] relative px-3 py-2 rounded-full 
+         text-[#C2410C] relative px-3 py-2 rounded-full 
          bg-white/60 backdrop-blur-md 
          shadow-[0_8px_20px_rgba(0,0,0,0.08)] 
          border border-white/40
@@ -67,8 +67,8 @@
 
         <a href="#contact"
           class="inline-flex items-center justify-center gap-2 
-          rounded-2xl bg-[#FD5528] px-6 py-3 text-sm font-semibold text-white 
-          shadow-[0_16px_36px_rgba(253,85,40,0.28)] transition hover:-translate-y-0.5 hover:bg-[#e94c20]"
+          rounded-2xl bg-[#C2410C] px-6 py-3 text-sm font-semibold text-white 
+          shadow-[0_16px_36px_rgba(194,65,12,0.28)] transition hover:-translate-y-0.5 hover:bg-[#9A3412]"
           id="home-hero-call-now-btn">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
           <span>Start Your Project</span>
@@ -127,7 +127,7 @@
             width="322" height="215"
             alt="Software developers collaborating on web application development and system architecture"
             title="Web Application Development Team"
-            loading="lazy" decoding="async"
+            loading="eager" decoding="async"
             class="w-full h-full object-cover transition duration-500 group-hover:scale-105">
 
           <video muted loop playsinline preload="none" aria-label="Developers building scalable web applications and backend systems" title="Software Development in Progress"
@@ -149,7 +149,7 @@
             width="322" height="215"
             alt="IT engineers managing cloud infrastructure and deploying scalable applications"
             title="Cloud Infrastructure and DevOps Engineering"
-            loading="lazy" decoding="async"
+            loading="eager" decoding="async"
             class="w-full h-full object-cover transition duration-500 group-hover:scale-105">
 
           <video muted loop playsinline preload="none" aria-label="DevOps engineers deploying applications and managing cloud servers" title="DevOps and Cloud Management in Action"
@@ -171,7 +171,7 @@
             width="322" height="215"
             alt="IT professionals providing technical support and maintenance services"
             title="Technical Support and Maintenance Team"
-            loading="lazy" decoding="async"
+            loading="eager" decoding="async"
             class="w-full h-full object-cover transition duration-500 group-hover:scale-105">
 
           <video muted loop playsinline preload="none" aria-label="IT professionals providing technical support and maintenance services" title="Technical Support and Maintenance"
@@ -2146,28 +2146,33 @@ Understand goals, audience, scope, and technical needs.
                    decoration-[#FD5528]/30 
                   transition-colors duration-200
                   hover:text-[#9A3412] hover:decoration-[#FD5528]">
-                  website
+                    <a
+                  href="https://backendcodersindia.com"> website</a>
                 </strong>
                 , seeking
                 <strong class="font-semibold text-[#C2410C]
                   decoration-[#FD5528]/30 
                   transition-colors duration-200
                   hover:text-[#9A3412] hover:decoration-[#FD5528]">
-                  ongoing technical support
+                  <a
+                  href="https://backendcodersindia.com/contact">
+                  ongoing technical support</a>
                 </strong>
                 , or a development partner for a
                 <strong class="font-semibold text-[#C2410C]
                   decoration-[#FD5528]/30 
                   transition-colors duration-200
                   hover:text-[#9A3412] hover:decoration-[#FD5528]">
-                  SaaS development
+                 <a
+                  href="https://backendcodersindia.com/page/saas-development">SaaS development</a> 
                 </strong>
                 or
                 <strong class="font-semibold text-[#C2410C]
                  decoration-[#FD5528]/30 
                   transition-colors duration-200
                   hover:text-[#9A3412] hover:decoration-[#FD5528]">
-                  mobile app development
+                  <a
+                  href="https://backendcodersindia.com/page/mobile-app-development">mobile app development</a>
                 </strong>
                 project that spans India and international markets, our team
                 handles strategy, design, development, and growth end-to-end.
