@@ -27,7 +27,7 @@ class SchemaParityTest extends TestCase
 
     public function test_seo_faq_schema_matches_visible_question_wording(): void
     {
-        $response = $this->get('/seo');
+        $response = $this->get('/page/seo-services');
 
         $response->assertOk();
         $html = $response->getContent();

@@ -488,13 +488,13 @@ class HomeController extends Controller
                     $page->title = 'SEO Company in Kanpur – <span class="text-[#FD5528]">SEO Services</span> That Generate Leads';
                     $page->meta_title = 'SEO Company in Kanpur | SEO Services in Kanpur – Backend Coders India';
                     $page->meta_description = 'Trusted SEO company in Kanpur offering technical SEO audits, on-page optimization, local Google Business Profile ranking, and link outreach. Affordable SEO services in Kanpur from ₹7,999/mo.';
-                    $page->canonical_url = 'https://backendcodersindia.com/seo';
+                    $page->canonical_url = 'https://backendcodersindia.com/page/seo-services';
                     $page->is_index = 1;
                 } else {
                     $page->title = 'SEO Company in Kanpur – <span class="text-[#FD5528]">SEO Services</span> That Generate Leads';
                     $page->meta_title = 'SEO Company in Kanpur | SEO Services in Kanpur – Backend Coders India';
                     $page->meta_description = 'Trusted SEO company in Kanpur offering technical SEO audits, on-page optimization, local Google Business Profile ranking, and link outreach. Affordable SEO services in Kanpur from ₹7,999/mo.';
-                    $page->canonical_url = $page->canonical_url ?: 'https://backendcodersindia.com/seo';
+                    $page->canonical_url = 'https://backendcodersindia.com/page/seo-services';
                 }
 
                 if (! $page->is_index && ! auth()->check()) {
@@ -595,8 +595,8 @@ class HomeController extends Controller
 
            public function page($slug)
 {
-    if ($slug === 'seo-services' || $slug === 'seo') {
-        return redirect()->route('frontend.seo', [], 301);
+    if ($slug === 'seo') {
+        return redirect()->route('frontend.seo', request()->query(), 301);
     }
 
     if ($slug === 'faqs-backend-coders-india') {
@@ -800,7 +800,7 @@ class HomeController extends Controller
     if ($page->slug === 'seo-services') {
         $page->meta_title = 'Live Software Demos & Projects | Backend Coders India';
         $page->meta_description = 'Try live demos of software built by Backend Coders India, including ecommerce stores, EPOS systems, medical apps and business web apps. ';
-        $page->canonical_url = url('/seo');
+        $page->canonical_url = url(' /page/seo-services');
 
         return view('frontend.seo', compact('page'));
     }
@@ -820,8 +820,8 @@ class HomeController extends Controller
                         'node-js-development-company-kanpur' => 'custom-web-applications',
                         'laravel-development-company-kanpur' => 'custom-web-applications',
                         'react-js-development-company-kanpur' => 'custom-web-applications',
-                        'seo-company-kanpur' => 'seo',
-                        'seo-services-kanpur' => 'seo',
+                        'seo-company-kanpur' => 'seo-services-kanpur',
+                        'seo-services-kanpur' => 'seo-services-kanpur',
                         'digital-marketing-agency-kanpur' => 'digital-marketing-agency-kanpur',
                         'software-company-kanpur' => 'software-company-kanpur',
                         'software-development-company-kanpur' => 'software-company-kanpur',
@@ -1311,7 +1311,7 @@ class HomeController extends Controller
                 'category' => 'Support & SEO',
                 'q' => 'How much do your SEO services cost per month?',
                 'a' => "SEO plans start from ₹7,999 a month. We start with a free audit of your website and Google Business Profile, then recommend the plan that fits your goals and budget. See our SEO services for details.",
-                'a_html' => 'SEO plans start from ₹7,999 a month. We start with a free audit of your website and Google Business Profile, then recommend the plan that fits your goals and budget. See our <a href="https://backendcodersindia.com/seo" class="font-semibold text-[#FD5528] hover:underline">SEO services</a> for details.',
+                'a_html' => 'SEO plans start from ₹7,999 a month. We start with a free audit of your website and Google Business Profile, then recommend the plan that fits your goals and budget. See our <a href="https://backendcodersindia.com/page/seo-services" class="font-semibold text-[#FD5528] hover:underline">SEO services</a> for details.',
             ],
             4 => [
                 'id' => 4,

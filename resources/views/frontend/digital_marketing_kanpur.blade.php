@@ -66,7 +66,8 @@
                         '@type' => 'Service',
                         'name' => 'Search Engine Optimization (SEO)',
                         'description' => 'Organic search visibility, on-page SEO, technical audits, and local map rankings in Kanpur.',
-                        'url' => 'https://backendcodersindia.com/seo',
+                        'url' => 'https://backendcodersindia.com/page/seo-services',
+                        'alt' => 'SEO company in Kanpur',
                     ],
                 ],
                 [

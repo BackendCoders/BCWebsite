@@ -63,7 +63,7 @@ Route::get('/sitemap.xml', function () {
         '/help' => ['view' => 'frontend/help.blade.php', 'slug' => 'help'],
         '/terms' => ['view' => 'frontend/terms.blade.php', 'slug' => 'terms'],
         '/privacy-policy' => ['view' => 'frontend/privacy_policy.blade.php', 'slug' => 'privacy-policy'],
-        '/seo' => ['view' => 'frontend/seo.blade.php', 'slug' => 'seo'],
+        '/page/seo-services' => ['view' => 'frontend/seo.blade.php', 'slug' => 'seo'],
         '/digital-marketing-agency-kanpur' => ['view' => 'frontend/digital_marketing_kanpur.blade.php', 'slug' => 'digital-marketing-agency-kanpur'],
         '/software-company-kanpur' => ['view' => 'frontend/software_company_kanpur.blade.php', 'slug' => 'software-company-kanpur'],
         '/page/social-media-management' => ['view' => 'frontend/social_media.blade.php', 'slug' => 'social-media-management'],
@@ -113,7 +113,7 @@ Route::get('/sitemap.xml', function () {
         'software-digital-marketing-company-in-kanpur',
         'website-development-company-kanpur',
         'website-development-company-in-kanpur',
-        'seo-services',
+        'seo',
         'seo-services-kanpur',
         'seo-company-kanpur',
         'social-media-management',
@@ -350,7 +350,8 @@ Route::get('/social_media', function () {
     return redirect()->route('frontend.page', ['slug' => 'social-media-management'], 301);
 });
 
-Route::get('/seo', [HomeController::class, 'seo'])->name('frontend.seo');
+Route::get('/page/seo-services', [HomeController::class, 'seo'])->name('frontend.seo');
+Route::get('/seo', fn () => redirect()->route('frontend.seo', request()->query(), 301));
 Route::get('/digital-marketing-agency-kanpur', [HomeController::class, 'digital_marketing_kanpur'])->name('frontend.digital_marketing_kanpur');
 Route::get('/software-company-kanpur', [HomeController::class, 'software_company_kanpur'])->name('frontend.software_company_kanpur');
 Route::get('/software-development-company-kanpur', fn () => redirect()->route('frontend.software_company_kanpur', [], 301));
@@ -401,9 +402,6 @@ Route::get('/page/software-digital-marketing-company-in-kanpur', function () {
 });
 Route::get('/page/about-backend-coders-software-digital-marketing-company-in-kanpur', function () {
     return redirect()->route('frontend.about', [], 301);
-});
-Route::get('/page/seo-services', function () {
-    return redirect()->route('frontend.seo', request()->query(), 301);
 });
 Route::get('/seo-services-kanpur', fn () => redirect()->route('frontend.seo', [], 301));
 Route::get('/seo-company-kanpur', fn () => redirect()->route('frontend.seo', [], 301));

@@ -15,7 +15,7 @@
                 '@type' => 'ListItem',
                 'position' => 2,
                 'name' => 'SEO Services Kanpur',
-                'item' => 'https://backendcodersindia.com/seo',
+                'item' => 'https://backendcodersindia.com/page/seo-services',
             ],
         ],
     ];
@@ -23,11 +23,11 @@
     $seoServiceSchema = [
         '@context' => 'https://schema.org',
         '@type' => 'Service',
-        '@id' => 'https://backendcodersindia.com/seo#service',
+        '@id' => 'https://backendcodersindia.com/page/seo-services#service',
         'name' => 'Search Engine Optimization (SEO) Services',
         'serviceType' => 'Search Engine Optimization',
         'description' => 'Comprehensive SEO services in Kanpur including technical site audits, on-page keyword optimization, Google Business Profile local ranking, and high-quality link outreach.',
-        'url' => 'https://backendcodersindia.com/seo',
+        'url' => 'https://backendcodersindia.com/page/seo-services',
         'provider' => [
             '@type' => 'Organization',
             '@id' => 'https://backendcodersindia.com/#organization',
