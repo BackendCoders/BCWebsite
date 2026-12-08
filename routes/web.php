@@ -220,13 +220,19 @@ Route::get('/llms.txt', function () {
 });
 
 Route::get('/ai-catalog.json', function () {
-    return response()->file(public_path('ai-catalog.json'), [
+    $path = public_path('ai-catalog.json');
+    abort_unless(is_file($path), 404);
+
+    return response()->file($path, [
         'Content-Type' => 'application/json; charset=UTF-8',
     ]);
 });
 
 Route::get('/.well-known/ai-catalog.json', function () {
-    return response()->file(public_path('.well-known/ai-catalog.json'), [
+    $path = public_path('.well-known/ai-catalog.json');
+    abort_unless(is_file($path), 404);
+
+    return response()->file($path, [
         'Content-Type' => 'application/json; charset=UTF-8',
     ]);
 });
