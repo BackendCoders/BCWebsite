@@ -57,7 +57,8 @@
 
     // Preserve valid pagination parameter on canonical URLs
     if (request()->has('page') && (int) request()->query('page') > 1 && ! str_contains($canonicalUrl, 'page=')) {
-        $canonicalUrl = rtrim($canonicalUrl, '/') . '?page=' . (int) request()->query('page');
+        $separator = str_contains($canonicalUrl, '?') ? '&' : '?';
+        $canonicalUrl = rtrim($canonicalUrl, '/') . $separator . 'page=' . (int) request()->query('page');
     }
 
     $sitewideGraphSchema = [

@@ -307,6 +307,7 @@ Route::get('/careers', function () {
 Route::get('/demos', fn () => redirect()->route('frontend.demo', [], 301));
 Route::get('/currentDemo.url', fn () => redirect()->route('frontend.demo', [], 301));
 Route::get('/blog', [HomeController::class, 'blog'])->name('frontend.blog');
+Route::get('/blog/category/{slug}', [HomeController::class, 'blogCategory'])->name('frontend.blog-category');
 Route::get('/blog/how-to-choose-a-website-development-company-in-kanpur', fn () => redirect()->route('frontend.blog-detail', ['slug' => 'how-to-choose-a-website-development-company'], 301));
 Route::get('/blog/7-best-website-development-companies-in-kanpur-2026-comparison', fn () => redirect()->route('frontend.blog-detail', ['slug' => 'how-to-choose-a-website-development-company'], 301));
 Route::get('/blog/small-business-india', fn () => redirect()->route('frontend.blog-detail', ['slug' => 'how-seo-services-in-kanpur-help-businesses-grow-online'], 301));
@@ -623,7 +624,6 @@ Route::get('/solutions/{solution}', [SolutionController::class, 'show'])
 Route::resource('blogs', BlogController::class);
 Route::resource('authors', AuthorController::class)->only(['index', 'store', 'update', 'destroy']);
 Route::post('/blogs/upload-image', [BlogController::class, 'uploadEditorImage'])->name('blogs.upload-image');
-Route::get('/blog/category/{slug}', [BlogController::class, 'category']);
 
 Route::resource('careers', CareerController::class)->except(['index']);
 Route::resource('projects', ProjectController::class)->except(['index']);

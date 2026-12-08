@@ -282,15 +282,21 @@ class HomeController extends Controller
                 ->paginate($perPage)
                 ->withQueryString();
 
-            if ($request->has('page') && (int) $request->query('page') > $blogs->lastPage() && $blogs->total() > 0) {
+            if ($request->has('page') && (int) $request->query('page') > $blogs->lastPage()) {
                 abort(404);
             }
 
-            if ($request->has('page') && (int) $request->query('page') > 1) {
-                $page->canonical_url = url('/blog') . '?page=' . (int) $request->query('page');
-            } else {
-                $page->canonical_url = url('/blog');
+            $canonicalParams = [];
+            if ($request->filled('category')) {
+                $canonicalParams['category'] = (int) $request->query('category');
             }
+            if ($request->filled('q')) {
+                $canonicalParams['q'] = trim((string) $request->string('q'));
+            }
+            if ($request->has('page') && (int) $request->query('page') > 1) {
+                $canonicalParams['page'] = (int) $request->query('page');
+            }
+            $page->canonical_url = 'https://backendcodersindia.com/blog' . (! empty($canonicalParams) ? '?' . http_build_query($canonicalParams) : '');
 
             $featuredBlog = Blog::with('category')
                 ->where('is_published', 1)
@@ -301,6 +307,65 @@ class HomeController extends Controller
             $categories = Category::orderBy('name')->get();
 
             return view('frontend.blog', compact('page', 'blogs', 'featuredBlog', 'categories'));
+    }
+
+    public function blogCategory(Request $request, string $slug)
+    {
+        $category = Category::where('slug', $slug)->firstOrFail();
+
+        if ($request->has('page')) {
+            $pageInput = $request->query('page');
+            if (! is_numeric($pageInput) || (int) $pageInput < 1) {
+                abort(404);
+            }
+        }
+
+        $blogsQuery = Blog::with('category')
+            ->where('is_published', 1)
+            ->where('category_id', $category->id);
+
+        if ($request->filled('q')) {
+            $search = trim((string) $request->string('q'));
+            $blogsQuery->where(function ($query) use ($search) {
+                $query->where('title', 'like', "%{$search}%")
+                    ->orWhere('excerpt', 'like', "%{$search}%")
+                    ->orWhere('content', 'like', "%{$search}%");
+            });
+        }
+
+        $perPage = 6;
+        $blogs = $blogsQuery
+            ->latest('published_at')
+            ->latest()
+            ->paginate($perPage)
+            ->withQueryString();
+
+        if ($request->has('page') && (int) $request->query('page') > $blogs->lastPage()) {
+            abort(404);
+        }
+
+        $page = new Page();
+        $page->title = $category->name . ' Articles | Blog';
+        $page->meta_title = $category->name . ' Articles & Guides | Backend Coders India';
+        $page->meta_description = "Read {$category->name} guides, tutorials, and practical insights from Backend Coders India.";
+        $page->is_index = 1;
+
+        $baseCanonical = 'https://backendcodersindia.com/blog/category/' . $category->slug;
+        $currentPage = (int) $request->query('page', 1);
+        $page->canonical_url = $currentPage > 1
+            ? $baseCanonical . '?page=' . $currentPage
+            : $baseCanonical;
+
+        $featuredBlog = Blog::with('category')
+            ->where('is_published', 1)
+            ->where('category_id', $category->id)
+            ->latest('published_at')
+            ->latest()
+            ->first();
+
+        $categories = Category::orderBy('name')->get();
+
+        return view('frontend.blog', compact('page', 'blogs', 'featuredBlog', 'categories'));
     }
 
     public function blog_detail($slug){
