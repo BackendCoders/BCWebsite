@@ -1298,7 +1298,7 @@ Backend Coders India builds websites and software for businesses. Our team works
 <!-- OUR JOURNEY SECTION -->
 
 
-<section class="bg-white text-black py-16 sm:py-20">
+<section class="overflow-x-hidden bg-white text-black py-16 sm:py-20">
   <div class="max-w-5xl mx-auto px-4 text-center mb-10 sm:mb-16">
     <h2 class="text-2xl sm:text-3xl md:text-4xl font-bold text-[#FD5528]">
       Our Journey
@@ -1311,96 +1311,51 @@ Backend Coders India builds websites and software for businesses. Our team works
     <div class="absolute left-1/2 transform -translate-x-1/2 w-1 bg-black h-full hidden md:block"></div>
 
     <!-- Timeline Items -->
-    <div class="space-y-12 sm:space-y-16">
+    <div class="space-y-8 sm:space-y-12 md:space-y-16">
 
-      <!-- ITEM -->
-      <div class="timeline-item opacity-0 translate-y-10 transition-all duration-700 flex flex-col md:flex-row items-center justify-between">
+      <!-- ITEM 1: 16 February 2024 -->
+      <div class="timeline-item transition-all duration-700 flex flex-col md:flex-row items-center justify-between">
         
         <div class="w-full md:w-1/2 md:pr-8 text-center md:text-right">
-          <div class="bg-[#FD5528] text-white p-4 sm:p-5 rounded-xl shadow-lg inline-block">
-            <time class="font-bold text-base sm:text-lg block">2008</time>
-            <p class="text-sm sm:text-base">Backend Coders India began its journey with a passion for building innovative digital solutions.</p>
+          <div class="bg-[#FD5528] text-white p-5 sm:p-6 rounded-xl shadow-lg inline-block w-full md:w-auto max-w-md">
+            <time datetime="2024-02-16" class="font-bold text-base sm:text-lg block">16 February 2024 – Company Establishment</time>
+            <p class="mt-2 text-sm sm:text-base leading-relaxed">Backend Coders India was established with a vision to deliver innovative, reliable and scalable digital solutions.</p>
           </div>
         </div>
 
-        <div class="w-6 h-6 sm:w-8 sm:h-8 bg-[#FD5528] rounded-full border-4 border-black  hidden md:block z-10 my-4 md:my-0"></div>
+        <div class="w-6 h-6 sm:w-8 sm:h-8 bg-[#FD5528] rounded-full border-4 border-black hidden md:block z-10 my-4 md:my-0 shrink-0"></div>
 
         <div class="w-full md:w-1/2 md:pl-8"></div>
       </div>
 
-      <!-- ITEM -->
-      <div class="timeline-item opacity-0 translate-y-10 transition-all duration-700 flex flex-col md:flex-row items-center justify-between">
+      <!-- ITEM 2: 2025 -->
+      <div class="timeline-item transition-all duration-700 flex flex-col md:flex-row items-center justify-between">
         
         <div class="w-full md:w-1/2 md:pr-8"></div>
 
-        <div class="w-6 h-6 sm:w-8 sm:h-8 bg-[#FD5528] rounded-full border-4 border-black  hidden md:block z-10 my-4 md:my-0"></div>
+        <div class="w-6 h-6 sm:w-8 sm:h-8 bg-[#FD5528] rounded-full border-4 border-black hidden md:block z-10 my-4 md:my-0 shrink-0"></div>
 
         <div class="w-full md:w-1/2 md:pl-8 text-center md:text-left">
-          <div class="bg-[#FD5528] text-white p-4 sm:p-5 rounded-xl shadow-lg inline-block">
-            <time class="font-bold text-base sm:text-lg block">2012</time>
-            <p class="text-sm sm:text-base">Successfully delivered our first enterprise-grade software.</p>
+          <div class="bg-[#FD5528] text-white p-5 sm:p-6 rounded-xl shadow-lg inline-block w-full md:w-auto max-w-md">
+            <time datetime="2025" class="font-bold text-base sm:text-lg block">2025 – Business Expansion</time>
+            <p class="mt-2 text-sm sm:text-base leading-relaxed">Expanded digital capabilities across website development, custom software and business automation solutions.</p>
           </div>
         </div>
       </div>
 
-      <!-- ITEM -->
-      <div class="timeline-item opacity-0 translate-y-10 transition-all duration-700 flex flex-col md:flex-row items-center justify-between">
+      <!-- ITEM 3: 2026 -->
+      <div class="timeline-item transition-all duration-700 flex flex-col md:flex-row items-center justify-between">
         
         <div class="w-full md:w-1/2 md:pr-8 text-center md:text-right">
-          <div class="bg-[#FD5528] text-white p-4 sm:p-5 rounded-xl shadow-lg inline-block">
-            <time class="font-bold text-base sm:text-lg block">2016</time>
-            <p class="text-sm sm:text-base">Developed ERP and POS systems for multiple industries.</p>
+          <div class="bg-[#FD5528] text-white p-5 sm:p-6 rounded-xl shadow-lg inline-block w-full md:w-auto max-w-md">
+            <time datetime="2026" class="font-bold text-base sm:text-lg block">2026 – Continued Growth</time>
+            <p class="mt-2 text-sm sm:text-base leading-relaxed">Continuing to deliver technology-driven solutions and build long-term partnerships with businesses.</p>
           </div>
         </div>
 
-        <div class="w-6 h-6 sm:w-8 sm:h-8 bg-[#FD5528] rounded-full border-4 border-black  hidden md:block z-10 my-4 md:my-0"></div>
+        <div class="w-6 h-6 sm:w-8 sm:h-8 bg-[#FD5528] rounded-full border-4 border-black hidden md:block z-10 my-4 md:my-0 shrink-0"></div>
 
         <div class="w-full md:w-1/2 md:pl-8"></div>
-      </div>
-
-      <!-- ITEM -->
-      <div class="timeline-item opacity-0 translate-y-10 transition-all duration-700 flex flex-col md:flex-row items-center justify-between">
-        
-        <div class="w-full md:w-1/2 md:pr-8"></div>
-
-        <div class="w-6 h-6 sm:w-8 sm:h-8 bg-[#FD5528] rounded-full border-4 border-black  hidden md:block z-10 my-4 md:my-0"></div>
-
-        <div class="w-full md:w-1/2 md:pl-8 text-center md:text-left">
-          <div class="bg-[#FD5528] text-white p-4 sm:p-5 rounded-xl shadow-lg inline-block">
-            <time class="font-bold text-base sm:text-lg block">2020</time>
-            <p class="text-sm sm:text-base">Expanded into web, mobile, and SaaS platforms.</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- ITEM -->
-      <div class="timeline-item opacity-0 translate-y-10 transition-all duration-700 flex flex-col md:flex-row items-center justify-between">
-        
-        <div class="w-full md:w-1/2 md:pr-8 text-center md:text-right">
-          <div class="bg-[#FD5528] text-white p-4 sm:p-5 rounded-xl shadow-lg inline-block">
-            <time class="font-bold text-base sm:text-lg block">2024</time>
-            <p class="text-sm sm:text-base">Partnered with global clients delivering scalable solutions.</p>
-          </div>
-        </div>
-
-        <div class="w-6 h-6 sm:w-8 sm:h-8 bg-[#FD5528] rounded-full border-4 border-black  hidden md:block z-10 my-4 md:my-0"></div>
-
-        <div class="w-full md:w-1/2 md:pl-8"></div>
-      </div>
-
-      <!-- ITEM -->
-      <div class="timeline-item opacity-0 translate-y-10 transition-all duration-700 flex flex-col md:flex-row items-center justify-between">
-        
-        <div class="w-full md:w-1/2 md:pr-8"></div>
-
-        <div class="w-6 h-6 sm:w-8 sm:h-8 bg-[#FD5528] rounded-full border-4 border-black  hidden md:block z-10 my-4 md:my-0"></div>
-
-        <div class="w-full md:w-1/2 md:pl-8 text-center md:text-left">
-          <div class="bg-[#FD5528] text-white p-4 sm:p-5 rounded-xl shadow-lg inline-block">
-            <time class="font-bold text-base sm:text-lg block">2026</time>
-            <p class="text-sm sm:text-base">Driving innovation globally with cutting-edge technology.</p>
-          </div>
-        </div>
       </div>
 
     </div>

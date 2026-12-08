@@ -90,6 +90,7 @@
                 'name' => 'Backend Coders India',
                 'legalName' => filled(config('services.google_business.legal_name')) ? config('services.google_business.legal_name') : null,
                 'alternateName' => 'Backend Coders',
+                'foundingDate' => '2024-02-16',
                 'url' => 'https://backendcodersindia.com',
                 'logo' => [
                     '@type' => 'ImageObject',
@@ -155,10 +156,9 @@
                             'Wednesday',
                             'Thursday',
                             'Friday',
-                            'Saturday',
                         ],
-                        'opens' => '09:30',
-                        'closes' => '18:30',
+                        'opens' => '10:00',
+                        'closes' => '18:00',
                     ],
                 ],
                 'sameAs' => [
@@ -789,17 +789,31 @@ document.addEventListener('DOMContentLoaded', function () {
   // timeline////
 document.addEventListener("DOMContentLoaded", () => {
   const items = document.querySelectorAll(".timeline-item");
+  if (!items.length) return;
 
-  const observer = new IntersectionObserver((entries) => {
+  const prefersReducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (prefersReducedMotion || typeof IntersectionObserver === "undefined") {
+    items.forEach(item => {
+      item.classList.remove("opacity-0", "translate-y-10");
+      item.classList.add("opacity-100", "translate-y-0");
+    });
+    return;
+  }
+
+  const observer = new IntersectionObserver((entries, obs) => {
     entries.forEach(entry => {
       if (entry.isIntersecting) {
         entry.target.classList.remove("opacity-0", "translate-y-10");
         entry.target.classList.add("opacity-100", "translate-y-0");
+        obs.unobserve(entry.target);
       }
     });
-  }, { threshold: 0.2 });
+  }, { threshold: 0.15 });
 
-  items.forEach(item => observer.observe(item));
+  items.forEach(item => {
+    item.classList.add("opacity-0", "translate-y-10");
+    observer.observe(item);
+  });
 });
 
 
