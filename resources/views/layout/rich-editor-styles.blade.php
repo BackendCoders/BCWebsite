@@ -637,6 +637,67 @@
     display: none !important;
 }
 
+.rich-editor-shell.ql-source-mode .ql-toolbar .ql-formats:not(.ql-custom-power) {
+    opacity: 0.35 !important;
+    pointer-events: none !important;
+}
+
+.ql-editor .ql-preserved-html {
+    margin: 1.25rem 0;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 0.9rem;
+    background: #ffffff;
+    overflow: hidden;
+    user-select: none;
+}
+
+.ql-editor .ql-preserved-html-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.5rem 0.85rem;
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 12px;
+    font-weight: 700;
+    color: #334155;
+}
+
+.ql-editor .ql-preserved-html-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.ql-editor .ql-preserved-html-btn {
+    padding: 0.25rem 0.65rem;
+    border-radius: 0.5rem;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.ql-editor .ql-preserved-html-btn:hover {
+    border-color: #FD5528;
+    color: #c2410c;
+}
+
+.ql-editor .ql-preserved-html-btn.is-danger:hover {
+    border-color: #e11d48;
+    color: #be123c;
+}
+
+.ql-editor .ql-preserved-html-body {
+    padding: 0.75rem;
+    overflow-x: auto;
+    background: #ffffff;
+}
+
 /* 10. Modals (Link, Image, Video) */
 .rich-editor-modal-backdrop {
     position: fixed !important;

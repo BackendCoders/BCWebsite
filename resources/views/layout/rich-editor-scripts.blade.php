@@ -561,6 +561,185 @@ if (typeof Quill === 'undefined') {
         return bar;
     }
 
+    let preservedBlotRegistered = false;
+    function registerPreservedHtmlBlot() {
+        if (preservedBlotRegistered || typeof Quill === 'undefined') return;
+        preservedBlotRegistered = true;
+
+        const BlockEmbed = Quill.import('blots/block/embed');
+
+        class PreservedHtmlBlot extends BlockEmbed {
+            static create(rawHtml) {
+                const node = super.create();
+                const html = typeof rawHtml === 'string' ? rawHtml : '';
+                node.setAttribute('contenteditable', 'false');
+                node.setAttribute('data-raw-html', html);
+
+                const bar = document.createElement('div');
+                bar.className = 'ql-preserved-html-bar';
+                bar.setAttribute('contenteditable', 'false');
+
+                const label = document.createElement('span');
+                label.textContent = /<\s*table\b/i.test(html) ? 'HTML Table Block' : 'Custom HTML Block';
+
+                const actions = document.createElement('div');
+                actions.className = 'ql-preserved-html-actions';
+
+                const editBtn = document.createElement('button');
+                editBtn.type = 'button';
+                editBtn.className = 'ql-preserved-html-btn';
+                editBtn.textContent = 'Edit HTML';
+
+                const removeBtn = document.createElement('button');
+                removeBtn.type = 'button';
+                removeBtn.className = 'ql-preserved-html-btn is-danger';
+                removeBtn.textContent = 'Remove';
+
+                actions.appendChild(editBtn);
+                actions.appendChild(removeBtn);
+                bar.appendChild(label);
+                bar.appendChild(actions);
+
+                const body = document.createElement('div');
+                body.className = 'ql-preserved-html-body';
+                body.innerHTML = html;
+
+                editBtn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    openBlockHtmlModal(node.getAttribute('data-raw-html') || '', (updatedHtml) => {
+                        node.setAttribute('data-raw-html', updatedHtml);
+                        body.innerHTML = updatedHtml;
+                        label.textContent = /<\s*table\b/i.test(updatedHtml) ? 'HTML Table Block' : 'Custom HTML Block';
+                        node.dispatchEvent(new CustomEvent('preserved-html-changed', { bubbles: true }));
+                    });
+                });
+
+                removeBtn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const root = node.closest('.ql-editor');
+                    const blot = Quill.find(node);
+                    if (blot && typeof blot.remove === 'function') {
+                        blot.remove();
+                    } else {
+                        node.remove();
+                    }
+                    if (root) {
+                        root.dispatchEvent(new CustomEvent('preserved-html-changed', { bubbles: true }));
+                    }
+                    showToast('HTML block removed');
+                });
+
+                node.appendChild(bar);
+                node.appendChild(body);
+                return node;
+            }
+
+            static value(node) {
+                return node.getAttribute('data-raw-html') || '';
+            }
+        }
+
+        PreservedHtmlBlot.blotName = 'preservedHtml';
+        PreservedHtmlBlot.tagName = 'div';
+        PreservedHtmlBlot.className = 'ql-preserved-html';
+        Quill.register(PreservedHtmlBlot, true);
+    }
+
+    function openBlockHtmlModal(initialHtml, onSave) {
+        const modalHtml = `
+            <div class="flex items-center justify-between pb-4 border-b border-slate-200">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-lg bg-[#FD5528]/10 text-[#FD5528] flex items-center justify-center font-bold">&lt;/&gt;</div>
+                    <h3 class="text-lg font-bold text-slate-900">Edit Table / HTML Block</h3>
+                </div>
+                <button type="button" data-modal-cancel class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+            </div>
+            <div class="mt-4 space-y-3">
+                <p class="text-xs font-medium text-slate-500">Edit the HTML for this table or custom block below. All other text remains editable in Visual mode.</p>
+                <textarea id="modalBlockHtmlInput" rows="12" spellcheck="false" class="w-full rounded-xl border border-slate-300 bg-slate-950 px-4 py-3 font-mono text-xs leading-relaxed text-sky-300 outline-none focus:border-[#FD5528] focus:ring-4 focus:ring-[#FD5528]/10">${initialHtml.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</textarea>
+            </div>
+            <div class="mt-6 flex items-center justify-end gap-3 pt-4 border-t border-slate-200">
+                <button type="button" data-modal-cancel class="px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition">Cancel</button>
+                <button type="button" id="modalBlockHtmlSubmit" class="px-5 py-2 text-sm font-bold text-white bg-[#FD5528] hover:bg-[#e94c20] rounded-xl shadow-lg shadow-[#FD5528]/25 transition">Update Block</button>
+            </div>
+        `;
+
+        const { backdrop, close } = createModalBackdrop(modalHtml);
+        const input = backdrop.querySelector('#modalBlockHtmlInput');
+        const submitBtn = backdrop.querySelector('#modalBlockHtmlSubmit');
+        input.focus();
+
+        submitBtn.addEventListener('click', () => {
+            onSave(input.value);
+            close();
+            showToast('HTML block updated');
+        });
+    }
+
+    function prepareHtmlForQuill(html) {
+        if (!html || (!/<\s*(?:table|div|section)\b/i.test(html))) {
+            return html;
+        }
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const replaceWithPlaceholder = (el) => {
+            const placeholder = doc.createElement('div');
+            placeholder.className = 'ql-preserved-html';
+            placeholder.setAttribute('data-raw-html', el.outerHTML);
+            el.parentNode.replaceChild(placeholder, el);
+        };
+
+        Array.from(doc.body.children).forEach((child) => {
+            const tag = child.tagName ? child.tagName.toLowerCase() : '';
+            if (child.classList && child.classList.contains('ql-preserved-html')) return;
+            if (tag === 'table') {
+                replaceWithPlaceholder(child);
+            } else if ((tag === 'div' || tag === 'section') && (child.querySelector('table') || child.hasAttribute('style') || child.classList.contains('blog-table-responsive'))) {
+                replaceWithPlaceholder(child);
+            }
+        });
+
+        doc.body.querySelectorAll('table').forEach((table) => {
+            if (!table.closest('.ql-preserved-html')) {
+                replaceWithPlaceholder(table);
+            }
+        });
+
+        return doc.body.innerHTML;
+    }
+
+    function loadHtmlIntoQuill(quill, html) {
+        const cleanContent = (html || '').replace(/^<\?xml[^>]*\?>\s*/i, '');
+        if (!cleanContent.trim()) {
+            quill.setText('', 'silent');
+            return;
+        }
+        const prepared = prepareHtmlForQuill(cleanContent);
+        if (quill.clipboard && typeof quill.clipboard.dangerouslyPasteHTML === 'function') {
+            quill.clipboard.dangerouslyPasteHTML(prepared, 'silent');
+        } else {
+            quill.root.innerHTML = prepared;
+        }
+    }
+
+    function serializeQuillHtml(quill) {
+        const clone = quill.root.cloneNode(true);
+        clone.querySelectorAll('.ql-preserved-html').forEach((node) => {
+            const rawHtml = node.getAttribute('data-raw-html') || '';
+            const temp = document.createElement('div');
+            temp.innerHTML = rawHtml;
+            const parent = node.parentNode;
+            if (!parent) return;
+            while (temp.firstChild) {
+                parent.insertBefore(temp.firstChild, node);
+            }
+            parent.removeChild(node);
+        });
+        const html = clone.innerHTML;
+        return html === '<p><br></p>' ? '' : html;
+    }
+
     function updateStats(quill, bar, htmlEditor) {
         if (!bar) return;
         let text = '';
@@ -569,7 +748,9 @@ if (typeof Quill === 'undefined') {
             tmp.innerHTML = htmlEditor.value || '';
             text = (tmp.textContent || tmp.innerText || '').trim();
         } else {
-            text = quill.getText().trim();
+            const tmp = document.createElement('div');
+            tmp.innerHTML = serializeQuillHtml(quill);
+            text = (tmp.textContent || tmp.innerText || '').trim();
         }
         const words = text ? (text.match(/\S+/g) || []).length : 0;
         const chars = text.length;
@@ -644,7 +825,7 @@ if (typeof Quill === 'undefined') {
         const container = shell.querySelector('.ql-container');
 
         if (!isHtmlMode) {
-            const visualHtml = quill.root.innerHTML === '<p><br></p>' ? '' : quill.root.innerHTML;
+            const visualHtml = serializeQuillHtml(quill);
             const html = contentState.visualContentDirty ? visualHtml : (hiddenInput.value || visualHtml);
             htmlEditor.value = html;
             hiddenInput.value = html;
@@ -654,6 +835,7 @@ if (typeof Quill === 'undefined') {
 
             container.style.display = 'none';
             htmlEditor.classList.add('active');
+            shell.classList.add('ql-source-mode');
             htmlEditor.focus();
             if (toolbarBtn) toolbarBtn.classList.add('ql-active');
             if (modeLabel) modeLabel.textContent = 'HTML Source mode';
@@ -661,29 +843,27 @@ if (typeof Quill === 'undefined') {
             showToast('Switched to HTML Source mode');
         } else {
             const sourceHtml = htmlEditor.value;
-            if (/<\s*(?:table|thead|tbody|tfoot|tr|th|td)\b/i.test(sourceHtml) || /\bstyle\s*=/i.test(sourceHtml)) {
-                contentState.requiresSource = true;
-                quill.enable(false);
-                if (htmlEditor.previewButton) htmlEditor.previewButton.click();
-                showToast('Table and inline CSS markup stays in source mode so Quill cannot remove it. Save from this mode to preserve it.');
-                return;
-            }
 
-            contentState.visualContentDirty = false;
-            contentState.requiresSource = false;
+            contentState.isLoadingFromSource = true;
             quill.enable(true);
-            if (quill.clipboard && typeof quill.clipboard.dangerouslyPasteHTML === 'function') {
-                quill.clipboard.dangerouslyPasteHTML(sourceHtml, 'api');
-            } else {
-                quill.root.innerHTML = sourceHtml;
-            }
+            loadHtmlIntoQuill(quill, sourceHtml);
+            contentState.isLoadingFromSource = false;
+            contentState.visualContentDirty = true;
+
             hiddenInput.value = sourceHtml;
             htmlEditor.classList.remove('active');
-            if (htmlEditor.previewButton) htmlEditor.previewButton.hidden = true;
+            htmlEditor.classList.remove('previewing');
+            shell.classList.remove('ql-source-mode');
+            if (htmlEditor.previewFrame) htmlEditor.previewFrame.hidden = true;
+            if (htmlEditor.previewButton) {
+                htmlEditor.previewButton.hidden = true;
+                htmlEditor.previewButton.textContent = 'Preview HTML';
+            }
             container.style.display = '';
             quill.focus();
             if (toolbarBtn) toolbarBtn.classList.remove('ql-active');
             if (modeLabel) modeLabel.textContent = 'Visual mode';
+            updateStats(quill, shell.querySelector('.rich-editor-statusbar'), htmlEditor);
             showToast('Switched to Visual Editor mode');
         }
     }
@@ -818,7 +998,6 @@ if (typeof Quill === 'undefined') {
                     + `    </tbody>\n`
                     + `</table>\n`;
 
-                const modeLabel = statusBar.querySelector('[data-mode-label]');
                 if (htmlEditor.classList.contains('active')) {
                     const start = htmlEditor.selectionStart ?? htmlEditor.value.length;
                     const end = htmlEditor.selectionEnd ?? htmlEditor.value.length;
@@ -826,18 +1005,15 @@ if (typeof Quill === 'undefined') {
                     htmlEditor.selectionStart = htmlEditor.selectionEnd = start + tableHtml.length;
                     hiddenInput.value = htmlEditor.value;
                     htmlEditor.dispatchEvent(new Event('input'));
+                    showToast('Table (3x3) inserted in HTML Source mode');
                 } else {
-                    const currentHtml = contentState.visualContentDirty
-                        ? (quill.root.innerHTML === '<p><br></p>' ? '' : quill.root.innerHTML)
-                        : (hiddenInput.value || (quill.root.innerHTML === '<p><br></p>' ? '' : quill.root.innerHTML));
-                    const nextHtml = currentHtml + tableHtml;
-                    hiddenInput.value = nextHtml;
-                    htmlEditor.value = nextHtml;
-                    contentState.requiresSource = true;
-                    quill.enable(false);
-                    toggleHtmlSource(quill, htmlEditor, hiddenInput, contentState, shell, toolbarEl.querySelector('.ql-custom-html'), modeLabel);
+                    const range = quill.getSelection(true) || { index: quill.getLength() };
+                    quill.insertEmbed(range.index, 'preservedHtml', tableHtml.trim(), 'user');
+                    quill.insertText(range.index + 1, '\n', 'user');
+                    quill.setSelection(range.index + 2, 0, 'silent');
+                    if (typeof onVisualChange === 'function') onVisualChange();
+                    showToast('Table (3x3) inserted — click Edit HTML on the table card anytime');
                 }
-                showToast('Table (3x3) inserted in HTML Source mode');
             });
             videoBtn.parentNode.appendChild(tableBtn);
         }
@@ -924,6 +1100,8 @@ if (typeof Quill === 'undefined') {
             shell.appendChild(editorContainer);
         }
 
+        registerPreservedHtmlBlot();
+
         // Standard, rock-solid toolbar formats (compatible with ALL Quill versions)
         const standardToolbar = [
             [{ header: [1, 2, 3, 4, 5, 6, false] }],
@@ -950,6 +1128,11 @@ if (typeof Quill === 'undefined') {
             },
         });
 
+        const Delta = Quill.import('delta');
+        quill.clipboard.addMatcher('div.ql-preserved-html', (node) => {
+            return new Delta().insert({ preservedHtml: node.getAttribute('data-raw-html') || '' });
+        });
+
         // HTML Source Textarea
         const htmlEditor = createHtmlEditor(shell);
 
@@ -959,9 +1142,8 @@ if (typeof Quill === 'undefined') {
         // Enhance toolbar DOM with Undo/Redo, Divider, Table, HTML & Fullscreen
         const toolbarEl = shell.querySelector('.ql-toolbar');
         const initialContent = hiddenInput.value || '';
-        const requiresHtmlSource = /<\s*(?:table|thead|tbody|tfoot|tr|th|td)\b/i.test(initialContent) || /\bstyle\s*=/i.test(initialContent);
-        const contentState = { visualContentDirty: false, requiresSource: requiresHtmlSource };
-        if (requiresHtmlSource) quill.enable(false);
+        const contentState = { visualContentDirty: false, isLoadingFromSource: false };
+
         // Live Synchronization
         let isInitializing = true;
         const syncContent = () => {
@@ -969,14 +1151,13 @@ if (typeof Quill === 'undefined') {
             if (isHtmlMode) {
                 hiddenInput.value = htmlEditor.value;
             } else if (contentState.visualContentDirty) {
-                const html = quill.root.innerHTML;
-                hiddenInput.value = html === '<p><br></p>' ? '' : html;
+                hiddenInput.value = serializeQuillHtml(quill);
             }
             updateStats(quill, statusBar, htmlEditor);
         };
 
         const markVisualDirtyAndSync = () => {
-            if (!isInitializing && !htmlEditor.classList.contains('active')) {
+            if (!isInitializing && !contentState.isLoadingFromSource && !htmlEditor.classList.contains('active')) {
                 contentState.visualContentDirty = true;
                 syncContent();
             }
@@ -994,23 +1175,19 @@ if (typeof Quill === 'undefined') {
             }
         });
 
-        // Pre-populate content cleanly
+        // Pre-populate content cleanly (tables & custom blocks stay preserved & visible in Visual Mode)
         if (initialContent) {
-            const cleanContent = initialContent.replace(/^<\?xml[^>]*\?>\s*/i, '');
-            if (quill.clipboard && typeof quill.clipboard.dangerouslyPasteHTML === 'function') {
-                quill.clipboard.dangerouslyPasteHTML(cleanContent, 'silent');
-            } else {
-                quill.root.innerHTML = cleanContent;
-            }
+            loadHtmlIntoQuill(quill, initialContent);
         }
         isInitializing = false;
 
         quill.on('text-change', (_delta, _oldDelta, _source) => {
-            if (!isInitializing && !htmlEditor.classList.contains('active')) {
+            if (!isInitializing && !contentState.isLoadingFromSource && !htmlEditor.classList.contains('active')) {
                 contentState.visualContentDirty = true;
             }
             syncContent();
         });
+        quill.root.addEventListener('preserved-html-changed', markVisualDirtyAndSync);
         quill.on('selection-change', () => updateStats(quill, statusBar, htmlEditor));
         htmlEditor.addEventListener('input', () => {
             hiddenInput.value = htmlEditor.value;
@@ -1036,7 +1213,6 @@ if (typeof Quill === 'undefined') {
 
         // Initial stats update
         syncContent();
-        if (requiresHtmlSource) toolbarEl.querySelector('.ql-custom-html')?.click();
     };
 
     window.initProfessionalQuillEditors = function (formSelector, editorSelector, hiddenSelector, placeholder = 'Write content here...') {
