@@ -135,12 +135,12 @@ if (typeof Quill === 'undefined') {
     }
 
     // Modal: Insert Link
-    function openLinkModal(quill) {
-        const range = quill.getSelection(true);
+    function openLinkModal(quill, onVisualChange) {
+        const range = quill.getSelection(true) || { index: quill.getLength(), length: 0 };
         let currentUrl = '';
         let currentText = '';
 
-        if (range && range.length > 0) {
+        if (range.length > 0) {
             currentText = quill.getText(range.index, range.length);
             const format = quill.getFormat(range);
             if (format.link) currentUrl = format.link;
@@ -180,6 +180,7 @@ if (typeof Quill === 'undefined') {
         const { backdrop, close } = createModalBackdrop(modalHtml);
         const urlInput = backdrop.querySelector('#modalLinkUrl');
         const textInput = backdrop.querySelector('#modalLinkText');
+        const targetInput = backdrop.querySelector('#modalLinkTarget');
         const submitBtn = backdrop.querySelector('#modalLinkSubmit');
         const unlinkBtn = backdrop.querySelector('#modalLinkUnlink');
 
@@ -188,23 +189,38 @@ if (typeof Quill === 'undefined') {
         const handleSave = () => {
             const url = urlInput.value.trim();
             const text = textInput.value.trim();
+            const openInNewTab = targetInput ? targetInput.checked : true;
             if (!url) {
                 urlInput.focus();
                 return;
             }
 
             quill.focus();
-            if (range) {
-                if (range.length > 0) {
-                    quill.format('link', url);
-                } else if (text) {
-                    quill.insertText(range.index, text, 'link', url);
-                    quill.setSelection(range.index + text.length);
-                } else {
-                    quill.insertText(range.index, url, 'link', url);
-                    quill.setSelection(range.index + url.length);
-                }
+            if (range.length > 0) {
+                quill.format('link', url, 'user');
+            } else if (text) {
+                quill.insertText(range.index, text, 'link', url, 'user');
+                quill.setSelection(range.index + text.length, 0, 'silent');
+            } else {
+                quill.insertText(range.index, url, 'link', url, 'user');
+                quill.setSelection(range.index + url.length, 0, 'silent');
             }
+
+            setTimeout(() => {
+                quill.root.querySelectorAll('a').forEach((anchor) => {
+                    if (anchor.getAttribute('href') === url) {
+                        if (openInNewTab) {
+                            anchor.setAttribute('target', '_blank');
+                            anchor.setAttribute('rel', 'noopener noreferrer');
+                        } else {
+                            anchor.removeAttribute('target');
+                            anchor.removeAttribute('rel');
+                        }
+                    }
+                });
+                if (typeof onVisualChange === 'function') onVisualChange();
+            }, 20);
+
             close();
             showToast('Link inserted successfully');
         };
@@ -217,7 +233,8 @@ if (typeof Quill === 'undefined') {
         if (unlinkBtn) {
             unlinkBtn.addEventListener('click', () => {
                 quill.focus();
-                quill.format('link', false);
+                quill.format('link', false, 'user');
+                if (typeof onVisualChange === 'function') onVisualChange();
                 close();
                 showToast('Link removed');
             });
@@ -225,7 +242,7 @@ if (typeof Quill === 'undefined') {
     }
 
     // Modal: Insert / Upload Image
-    function openImageModal(quill) {
+    function openImageModal(quill, onVisualChange) {
         const range = quill.getSelection(true) || { index: quill.getLength() };
 
         const modalHtml = `
@@ -377,7 +394,7 @@ if (typeof Quill === 'undefined') {
                 try {
                     const data = await uploadBlogImage(selectedFile);
 
-                    insertImageIntoEditor(quill, range.index, data.url, uploadAlt.value.trim());
+                    insertImageIntoEditor(quill, range.index, data.url, uploadAlt.value.trim(), onVisualChange);
                     close();
                     showToast('Image uploaded & inserted');
                 } catch (error) {
@@ -394,14 +411,14 @@ if (typeof Quill === 'undefined') {
                     return;
                 }
 
-                insertImageIntoEditor(quill, range.index, url, urlAlt.value.trim());
+                insertImageIntoEditor(quill, range.index, url, urlAlt.value.trim(), onVisualChange);
                 close();
                 showToast('Image inserted');
             }
         });
     }
 
-    function insertImageIntoEditor(quill, index, url, altText) {
+    function insertImageIntoEditor(quill, index, url, altText, onVisualChange) {
         quill.focus();
         quill.insertEmbed(index, 'image', url, 'user');
         quill.setSelection(index + 1);
@@ -414,6 +431,7 @@ if (typeof Quill === 'undefined') {
                     img.setAttribute('title', altText);
                 }
             });
+            if (typeof onVisualChange === 'function') onVisualChange();
         }, 50);
     }
 
@@ -543,9 +561,16 @@ if (typeof Quill === 'undefined') {
         return bar;
     }
 
-    function updateStats(quill, bar) {
+    function updateStats(quill, bar, htmlEditor) {
         if (!bar) return;
-        const text = quill.getText().trim();
+        let text = '';
+        if (htmlEditor && htmlEditor.classList.contains('active')) {
+            const tmp = document.createElement('div');
+            tmp.innerHTML = htmlEditor.value || '';
+            text = (tmp.textContent || tmp.innerText || '').trim();
+        } else {
+            text = quill.getText().trim();
+        }
         const words = text ? (text.match(/\S+/g) || []).length : 0;
         const chars = text.length;
         const readingTime = Math.max(1, Math.ceil(words / 200));
@@ -619,8 +644,10 @@ if (typeof Quill === 'undefined') {
         const container = shell.querySelector('.ql-container');
 
         if (!isHtmlMode) {
-            const html = hiddenInput.value || quill.root.innerHTML;
+            const visualHtml = quill.root.innerHTML === '<p><br></p>' ? '' : quill.root.innerHTML;
+            const html = contentState.visualContentDirty ? visualHtml : (hiddenInput.value || visualHtml);
             htmlEditor.value = html;
+            hiddenInput.value = html;
             htmlEditor.classList.remove('previewing');
             if (htmlEditor.previewFrame) htmlEditor.previewFrame.hidden = true;
             if (htmlEditor.previewButton) htmlEditor.previewButton.hidden = false;
@@ -630,6 +657,7 @@ if (typeof Quill === 'undefined') {
             htmlEditor.focus();
             if (toolbarBtn) toolbarBtn.classList.add('ql-active');
             if (modeLabel) modeLabel.textContent = 'HTML Source mode';
+            updateStats(quill, shell.querySelector('.rich-editor-statusbar'), htmlEditor);
             showToast('Switched to HTML Source mode');
         } else {
             const sourceHtml = htmlEditor.value;
@@ -674,7 +702,7 @@ if (typeof Quill === 'undefined') {
     }
 
     // 9. Paste Interceptor (Converts pasted screenshots to server uploads)
-    function attachPasteHandler(quill) {
+    function attachPasteHandler(quill, onVisualChange) {
         quill.root.addEventListener('paste', async (e) => {
             const clipboardData = e.clipboardData || window.clipboardData;
             if (!clipboardData || !clipboardData.items) return;
@@ -691,7 +719,7 @@ if (typeof Quill === 'undefined') {
 
                     try {
                         const data = await uploadBlogImage(file);
-                        insertImageIntoEditor(quill, range.index, data.url, 'Pasted screenshot');
+                        insertImageIntoEditor(quill, range.index, data.url, 'Pasted screenshot', onVisualChange);
                         showToast('Screenshot uploaded & inserted');
                     } catch (err) {
                         console.error('Paste upload error:', err);
@@ -704,7 +732,7 @@ if (typeof Quill === 'undefined') {
     }
 
     // 10. Toolbar DOM Enhancer: Injects Undo/Redo, Divider, Table, HTML & Fullscreen
-    function enhanceToolbarDOM(toolbarEl, quill, shell, htmlEditor, hiddenInput, statusBar, contentState) {
+    function enhanceToolbarDOM(toolbarEl, quill, shell, htmlEditor, hiddenInput, statusBar, contentState, onVisualChange) {
         if (!toolbarEl) return;
 
         // 1. Prepend History [Undo | Redo] format group
@@ -750,8 +778,9 @@ if (typeof Quill === 'undefined') {
             hrBtn.addEventListener('click', (e) => {
                 e.preventDefault();
                 const range = quill.getSelection(true) || { index: quill.getLength() };
-                quill.clipboard.dangerouslyPasteHTML(range.index, '<hr><p><br></p>');
+                quill.clipboard.dangerouslyPasteHTML(range.index, '<hr><p><br></p>', 'user');
                 quill.setSelection(range.index + 2);
+                if (typeof onVisualChange === 'function') onVisualChange();
                 showToast('Divider inserted');
             });
             codeBlockBtn.parentNode.appendChild(hrBtn);
@@ -767,34 +796,48 @@ if (typeof Quill === 'undefined') {
             tableBtn.innerHTML = icons.table;
             tableBtn.addEventListener('click', (e) => {
                 e.preventDefault();
-                const range = quill.getSelection(true) || { index: quill.getLength() };
-                const tableHtml = `
-                    <table class="table-auto w-full my-4 border border-slate-300">
-                        <thead>
-                            <tr>
-                                <th class="border border-slate-300 p-2.5 bg-slate-100 font-bold text-slate-900 text-left">Column 1</th>
-                                <th class="border border-slate-300 p-2.5 bg-slate-100 font-bold text-slate-900 text-left">Column 2</th>
-                                <th class="border border-slate-300 p-2.5 bg-slate-100 font-bold text-slate-900 text-left">Column 3</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td class="border border-slate-300 p-2 text-slate-800">Data 1</td>
-                                <td class="border border-slate-300 p-2 text-slate-800">Data 2</td>
-                                <td class="border border-slate-300 p-2 text-slate-800">Data 3</td>
-                            </tr>
-                            <tr>
-                                <td class="border border-slate-300 p-2 text-slate-800">Data 4</td>
-                                <td class="border border-slate-300 p-2 text-slate-800">Data 5</td>
-                                <td class="border border-slate-300 p-2 text-slate-800">Data 6</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                    <p><br></p>
-                `;
-                quill.clipboard.dangerouslyPasteHTML(range.index, tableHtml);
-                quill.setSelection(range.index + 1);
-                showToast('Table (3x3) inserted');
+                const tableHtml = `\n<table style="width:100%; border-collapse:collapse; margin:16px 0;">\n`
+                    + `    <thead>\n`
+                    + `        <tr>\n`
+                    + `            <th scope="col" style="border:1px solid #cbd5e1; padding:10px 12px; background:#f8fafc; font-weight:700; text-align:left;">Column 1</th>\n`
+                    + `            <th scope="col" style="border:1px solid #cbd5e1; padding:10px 12px; background:#f8fafc; font-weight:700; text-align:left;">Column 2</th>\n`
+                    + `            <th scope="col" style="border:1px solid #cbd5e1; padding:10px 12px; background:#f8fafc; font-weight:700; text-align:left;">Column 3</th>\n`
+                    + `        </tr>\n`
+                    + `    </thead>\n`
+                    + `    <tbody>\n`
+                    + `        <tr>\n`
+                    + `            <td style="border:1px solid #cbd5e1; padding:10px 12px;">Data 1</td>\n`
+                    + `            <td style="border:1px solid #cbd5e1; padding:10px 12px;">Data 2</td>\n`
+                    + `            <td style="border:1px solid #cbd5e1; padding:10px 12px;">Data 3</td>\n`
+                    + `        </tr>\n`
+                    + `        <tr>\n`
+                    + `            <td style="border:1px solid #cbd5e1; padding:10px 12px;">Data 4</td>\n`
+                    + `            <td style="border:1px solid #cbd5e1; padding:10px 12px;">Data 5</td>\n`
+                    + `            <td style="border:1px solid #cbd5e1; padding:10px 12px;">Data 6</td>\n`
+                    + `        </tr>\n`
+                    + `    </tbody>\n`
+                    + `</table>\n`;
+
+                const modeLabel = statusBar.querySelector('[data-mode-label]');
+                if (htmlEditor.classList.contains('active')) {
+                    const start = htmlEditor.selectionStart ?? htmlEditor.value.length;
+                    const end = htmlEditor.selectionEnd ?? htmlEditor.value.length;
+                    htmlEditor.value = htmlEditor.value.slice(0, start) + tableHtml + htmlEditor.value.slice(end);
+                    htmlEditor.selectionStart = htmlEditor.selectionEnd = start + tableHtml.length;
+                    hiddenInput.value = htmlEditor.value;
+                    htmlEditor.dispatchEvent(new Event('input'));
+                } else {
+                    const currentHtml = contentState.visualContentDirty
+                        ? (quill.root.innerHTML === '<p><br></p>' ? '' : quill.root.innerHTML)
+                        : (hiddenInput.value || (quill.root.innerHTML === '<p><br></p>' ? '' : quill.root.innerHTML));
+                    const nextHtml = currentHtml + tableHtml;
+                    hiddenInput.value = nextHtml;
+                    htmlEditor.value = nextHtml;
+                    contentState.requiresSource = true;
+                    quill.enable(false);
+                    toggleHtmlSource(quill, htmlEditor, hiddenInput, contentState, shell, toolbarEl.querySelector('.ql-custom-html'), modeLabel);
+                }
+                showToast('Table (3x3) inserted in HTML Source mode');
             });
             videoBtn.parentNode.appendChild(tableBtn);
         }
@@ -841,7 +884,7 @@ if (typeof Quill === 'undefined') {
             linkBtn.addEventListener('click', (e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                openLinkModal(quill);
+                openLinkModal(quill, onVisualChange);
             }, true);
         }
 
@@ -850,7 +893,7 @@ if (typeof Quill === 'undefined') {
             imageBtn.addEventListener('click', (e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                openImageModal(quill);
+                openImageModal(quill, onVisualChange);
             }, true);
         }
 
@@ -919,7 +962,27 @@ if (typeof Quill === 'undefined') {
         const requiresHtmlSource = /<\s*(?:table|thead|tbody|tfoot|tr|th|td)\b/i.test(initialContent) || /\bstyle\s*=/i.test(initialContent);
         const contentState = { visualContentDirty: false, requiresSource: requiresHtmlSource };
         if (requiresHtmlSource) quill.enable(false);
-        enhanceToolbarDOM(toolbarEl, quill, shell, htmlEditor, hiddenInput, statusBar, contentState);
+        // Live Synchronization
+        let isInitializing = true;
+        const syncContent = () => {
+            const isHtmlMode = htmlEditor.classList.contains('active');
+            if (isHtmlMode) {
+                hiddenInput.value = htmlEditor.value;
+            } else if (contentState.visualContentDirty) {
+                const html = quill.root.innerHTML;
+                hiddenInput.value = html === '<p><br></p>' ? '' : html;
+            }
+            updateStats(quill, statusBar, htmlEditor);
+        };
+
+        const markVisualDirtyAndSync = () => {
+            if (!isInitializing && !htmlEditor.classList.contains('active')) {
+                contentState.visualContentDirty = true;
+                syncContent();
+            }
+        };
+
+        enhanceToolbarDOM(toolbarEl, quill, shell, htmlEditor, hiddenInput, statusBar, contentState, markVisualDirtyAndSync);
         attachTooltips(toolbarEl);
 
         editorContainer.__quill = quill;
@@ -935,31 +998,20 @@ if (typeof Quill === 'undefined') {
         if (initialContent) {
             const cleanContent = initialContent.replace(/^<\?xml[^>]*\?>\s*/i, '');
             if (quill.clipboard && typeof quill.clipboard.dangerouslyPasteHTML === 'function') {
-                quill.clipboard.dangerouslyPasteHTML(cleanContent);
+                quill.clipboard.dangerouslyPasteHTML(cleanContent, 'silent');
             } else {
                 quill.root.innerHTML = cleanContent;
             }
         }
+        isInitializing = false;
 
-        // Live Synchronization
-        const syncContent = () => {
-            const isHtmlMode = htmlEditor.classList.contains('active');
-            if (isHtmlMode) {
-                hiddenInput.value = htmlEditor.value;
-            } else if (contentState.visualContentDirty) {
-                const html = quill.root.innerHTML;
-                hiddenInput.value = html === '<p><br></p>' ? '' : html;
-            }
-            updateStats(quill, statusBar);
-        };
-
-        quill.on('text-change', (_delta, _oldDelta, source) => {
-            if (source === 'user' && !htmlEditor.classList.contains('active')) {
+        quill.on('text-change', (_delta, _oldDelta, _source) => {
+            if (!isInitializing && !htmlEditor.classList.contains('active')) {
                 contentState.visualContentDirty = true;
             }
             syncContent();
         });
-        quill.on('selection-change', () => updateStats(quill, statusBar));
+        quill.on('selection-change', () => updateStats(quill, statusBar, htmlEditor));
         htmlEditor.addEventListener('input', () => {
             hiddenInput.value = htmlEditor.value;
             syncContent();
@@ -973,7 +1025,7 @@ if (typeof Quill === 'undefined') {
         }
 
         // Attach screenshot paste handler
-        attachPasteHandler(quill);
+        attachPasteHandler(quill, markVisualDirtyAndSync);
 
         // Escape key exit from fullscreen
         document.addEventListener('keydown', (e) => {

@@ -1,6 +1,5 @@
 <!-- Quill 1.3.7 Stylesheet (Self-Hosted Local Asset with CDN Fallback) -->
-<link rel="stylesheet" href="{{ asset('assets/css/quill.snow.css') }}">
-<link rel="stylesheet" href="https://cdn.quilljs.com/1.3.7/quill.snow.css">
+<link rel="stylesheet" href="{{ asset('assets/css/quill.snow.css') }}" onerror="this.onerror=null;this.href='https://cdn.quilljs.com/1.3.7/quill.snow.css';">
 
 <!-- Professional High-Contrast White Theme Stylesheet -->
 <style>
@@ -141,6 +140,17 @@
     color: #FD5528 !important;
     border-color: #FD5528 !important;
     box-shadow: 0 1px 3px rgba(253, 85, 40, 0.2) !important;
+}
+
+.ql-toolbar button.ql-custom-html,
+.ql-snow .ql-toolbar button.ql-custom-html {
+    width: auto !important;
+    min-width: auto !important;
+    max-width: none !important;
+    padding: 6px 10px !important;
+    gap: 5px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
 }
 
 /* 5. SVG Icons: High Contrast Dark Strokes (#0f172a / #1e293b) */
@@ -590,6 +600,41 @@
 
 .ql-html-editor.active {
     display: block !important;
+}
+
+.ql-html-editor.active.previewing {
+    display: none !important;
+}
+
+.ql-html-preview-toggle {
+    align-self: flex-end;
+    margin: 0.5rem 0.75rem;
+    padding: 0.5rem 0.85rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.75rem;
+    background: #f8fafc;
+    color: #0f172a;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.ql-html-preview-toggle:hover {
+    border-color: #FD5528;
+    color: #c2410c;
+}
+
+.ql-html-preview {
+    width: 100%;
+    min-height: 22rem;
+    flex: 1 1 auto;
+    border: 0;
+    background: #fff;
+}
+
+.ql-html-preview[hidden],
+.ql-html-preview-toggle[hidden] {
+    display: none !important;
 }
 
 /* 10. Modals (Link, Image, Video) */
