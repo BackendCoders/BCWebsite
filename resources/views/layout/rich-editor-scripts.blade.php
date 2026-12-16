@@ -27,6 +27,53 @@ if (typeof Quill === 'undefined') {
         return meta ? meta.getAttribute('content') : '';
     }
 
+    const blogImageUploadUrl = @json(route('blogs.upload-image'));
+
+    async function uploadBlogImage(file) {
+        const formData = new FormData();
+        formData.append('image', file);
+
+        const response = await fetch(blogImageUploadUrl, {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': getCsrfToken(),
+                Accept: 'application/json',
+            },
+            credentials: 'same-origin',
+            body: formData,
+        });
+
+        const responseText = await response.text();
+        let data;
+        try {
+            data = JSON.parse(responseText);
+        } catch (error) {
+            console.error('Blog image upload returned a non-JSON response:', {
+                status: response.status,
+                redirected: response.redirected,
+                contentType: response.headers.get('content-type'),
+            });
+
+            if (response.redirected || response.status === 401) {
+                throw new Error('Your admin session has expired. Sign in again and retry the image upload.');
+            }
+            if (response.status === 419) {
+                throw new Error('Your admin session or security token expired. Refresh the page and retry.');
+            }
+            if (response.status === 413) {
+                throw new Error('The image exceeds the server upload limit. Choose a smaller image or increase the server upload limit.');
+            }
+
+            throw new Error(`The image upload endpoint returned an unexpected response (HTTP ${response.status}). Check the server error log for details.`);
+        }
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || `Image upload failed (HTTP ${response.status}).`);
+        }
+
+        return data;
+    }
+
     // 3. Toast Notification
     function showToast(message, type = 'success') {
         const existing = document.getElementById('rich-editor-toast');
@@ -328,22 +375,7 @@ if (typeof Quill === 'undefined') {
                 submitBtn.disabled = true;
 
                 try {
-                    const formData = new FormData();
-                    formData.append('image', selectedFile);
-
-                    const response = await fetch('/blogs/upload-image', {
-                        method: 'POST',
-                        headers: {
-                            'X-CSRF-TOKEN': getCsrfToken(),
-                            Accept: 'application/json',
-                        },
-                        body: formData,
-                    });
-
-                    const data = await response.json();
-                    if (!response.ok || !data.success) {
-                        throw new Error(data.message || 'Image upload failed');
-                    }
+                    const data = await uploadBlogImage(selectedFile);
 
                     insertImageIntoEditor(quill, range.index, data.url, uploadAlt.value.trim());
                     close();
@@ -449,7 +481,7 @@ if (typeof Quill === 'undefined') {
         'ql-underline': 'Underline (Ctrl+U)',
         'ql-strike': 'Strikethrough',
         'ql-code': 'Inline Code',
-        'ql-code-block': 'Code Block',
+        'ql-code-block': 'Code Snippet (Displays as Text)',
         'ql-blockquote': 'Blockquote',
         'ql-link': 'Insert Link (Ctrl+K)',
         'ql-image': 'Insert / Upload Image',
@@ -534,17 +566,64 @@ if (typeof Quill === 'undefined') {
         textarea.setAttribute('spellcheck', 'false');
         textarea.setAttribute('placeholder', '<!-- Edit raw HTML source code here -->');
         shell.appendChild(textarea);
+
+        const previewButton = document.createElement('button');
+        previewButton.type = 'button';
+        previewButton.className = 'ql-html-preview-toggle';
+        previewButton.textContent = 'Preview HTML';
+        previewButton.hidden = true;
+        shell.appendChild(previewButton);
+
+        const previewFrame = document.createElement('iframe');
+        previewFrame.className = 'ql-html-preview';
+        previewFrame.title = 'Sanitized blog HTML preview';
+        previewFrame.setAttribute('sandbox', '');
+        previewFrame.hidden = true;
+        shell.appendChild(previewFrame);
+
+        const previewDocument = (html) => `<!doctype html><html><head><meta charset="utf-8">
+            <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; img-src https: http: data:; media-src https:; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com; style-src 'unsafe-inline' https:;">
+            <meta name="viewport" content="width=device-width, initial-scale=1"><style>
+            *{box-sizing:border-box}body{margin:0;padding:1rem;color:#334155;font:16px/1.7 system-ui,sans-serif;overflow-x:auto}
+            img,video,iframe{max-width:100%;height:auto}table{max-width:100%;border-collapse:collapse}th,td{border:1px solid #cbd5e1;padding:.65rem .8rem;text-align:left;vertical-align:top}
+            th{background:#f1f5f9;color:#0f172a}.html-preview-content{max-width:100%;overflow-x:auto}
+            </style></head><body><main class="html-preview-content">${html}</main></body></html>`;
+
+        previewButton.addEventListener('click', () => {
+            if (previewFrame.hidden) {
+                previewFrame.srcdoc = previewDocument(textarea.value);
+                previewFrame.hidden = false;
+                textarea.classList.add('previewing');
+                previewButton.textContent = 'Edit HTML';
+            } else {
+                previewFrame.hidden = true;
+                textarea.classList.remove('previewing');
+                textarea.focus();
+                previewButton.textContent = 'Preview HTML';
+            }
+        });
+
+        textarea.addEventListener('input', () => {
+            if (!previewFrame.hidden) {
+                previewFrame.srcdoc = previewDocument(textarea.value);
+            }
+        });
+
+        textarea.previewFrame = previewFrame;
+        textarea.previewButton = previewButton;
         return textarea;
     }
 
-    function toggleHtmlSource(quill, htmlEditor, shell, toolbarBtn, modeLabel) {
+    function toggleHtmlSource(quill, htmlEditor, hiddenInput, contentState, shell, toolbarBtn, modeLabel) {
         const isHtmlMode = htmlEditor.classList.contains('active');
         const container = shell.querySelector('.ql-container');
 
         if (!isHtmlMode) {
-            let html = quill.root.innerHTML;
-            html = html.replace(/><(?!\/)/g, '>\n<');
+            const html = hiddenInput.value || quill.root.innerHTML;
             htmlEditor.value = html;
+            htmlEditor.classList.remove('previewing');
+            if (htmlEditor.previewFrame) htmlEditor.previewFrame.hidden = true;
+            if (htmlEditor.previewButton) htmlEditor.previewButton.hidden = false;
 
             container.style.display = 'none';
             htmlEditor.classList.add('active');
@@ -553,8 +632,26 @@ if (typeof Quill === 'undefined') {
             if (modeLabel) modeLabel.textContent = 'HTML Source mode';
             showToast('Switched to HTML Source mode');
         } else {
-            quill.root.innerHTML = htmlEditor.value;
+            const sourceHtml = htmlEditor.value;
+            if (/<\s*(?:table|thead|tbody|tfoot|tr|th|td)\b/i.test(sourceHtml) || /\bstyle\s*=/i.test(sourceHtml)) {
+                contentState.requiresSource = true;
+                quill.enable(false);
+                if (htmlEditor.previewButton) htmlEditor.previewButton.click();
+                showToast('Table and inline CSS markup stays in source mode so Quill cannot remove it. Save from this mode to preserve it.');
+                return;
+            }
+
+            contentState.visualContentDirty = false;
+            contentState.requiresSource = false;
+            quill.enable(true);
+            if (quill.clipboard && typeof quill.clipboard.dangerouslyPasteHTML === 'function') {
+                quill.clipboard.dangerouslyPasteHTML(sourceHtml, 'api');
+            } else {
+                quill.root.innerHTML = sourceHtml;
+            }
+            hiddenInput.value = sourceHtml;
             htmlEditor.classList.remove('active');
+            if (htmlEditor.previewButton) htmlEditor.previewButton.hidden = true;
             container.style.display = '';
             quill.focus();
             if (toolbarBtn) toolbarBtn.classList.remove('ql-active');
@@ -593,28 +690,12 @@ if (typeof Quill === 'undefined') {
                     const range = quill.getSelection(true) || { index: quill.getLength() };
 
                     try {
-                        const formData = new FormData();
-                        formData.append('image', file);
-
-                        const response = await fetch('/blogs/upload-image', {
-                            method: 'POST',
-                            headers: {
-                                'X-CSRF-TOKEN': getCsrfToken(),
-                                Accept: 'application/json',
-                            },
-                            body: formData,
-                        });
-
-                        const data = await response.json();
-                        if (response.ok && data.success) {
-                            insertImageIntoEditor(quill, range.index, data.url, 'Pasted screenshot');
-                            showToast('Screenshot uploaded & inserted');
-                        } else {
-                            throw new Error(data.message || 'Upload failed');
-                        }
+                        const data = await uploadBlogImage(file);
+                        insertImageIntoEditor(quill, range.index, data.url, 'Pasted screenshot');
+                        showToast('Screenshot uploaded & inserted');
                     } catch (err) {
                         console.error('Paste upload error:', err);
-                        showToast('Could not upload pasted image to server', 'error');
+                        showToast(err.message || 'Could not upload pasted image to server', 'error');
                     }
                     return;
                 }
@@ -623,7 +704,7 @@ if (typeof Quill === 'undefined') {
     }
 
     // 10. Toolbar DOM Enhancer: Injects Undo/Redo, Divider, Table, HTML & Fullscreen
-    function enhanceToolbarDOM(toolbarEl, quill, shell, htmlEditor, statusBar) {
+    function enhanceToolbarDOM(toolbarEl, quill, shell, htmlEditor, hiddenInput, statusBar, contentState) {
         if (!toolbarEl) return;
 
         // 1. Prepend History [Undo | Redo] format group
@@ -725,12 +806,19 @@ if (typeof Quill === 'undefined') {
         const htmlBtn = document.createElement('button');
         htmlBtn.type = 'button';
         htmlBtn.className = 'ql-custom-html';
-        htmlBtn.setAttribute('title', 'View / Edit HTML Source Code (< / >)');
-        htmlBtn.innerHTML = icons.html;
+        htmlBtn.setAttribute('title', 'Edit Raw HTML Source (Tables & Custom HTML)');
+        htmlBtn.style.width = 'auto';
+        htmlBtn.style.padding = '0 8px';
+        htmlBtn.style.display = 'inline-flex';
+        htmlBtn.style.alignItems = 'center';
+        htmlBtn.style.gap = '4px';
+        htmlBtn.style.fontSize = '11px';
+        htmlBtn.style.fontWeight = '700';
+        htmlBtn.innerHTML = `${icons.html}<span>HTML</span>`;
         htmlBtn.addEventListener('click', (e) => {
             e.preventDefault();
             const modeLabel = statusBar.querySelector('[data-mode-label]');
-            toggleHtmlSource(quill, htmlEditor, shell, htmlBtn, modeLabel);
+            toggleHtmlSource(quill, htmlEditor, hiddenInput, contentState, shell, htmlBtn, modeLabel);
         });
 
         const fullscreenBtn = document.createElement('button');
@@ -827,7 +915,11 @@ if (typeof Quill === 'undefined') {
 
         // Enhance toolbar DOM with Undo/Redo, Divider, Table, HTML & Fullscreen
         const toolbarEl = shell.querySelector('.ql-toolbar');
-        enhanceToolbarDOM(toolbarEl, quill, shell, htmlEditor, statusBar);
+        const initialContent = hiddenInput.value || '';
+        const requiresHtmlSource = /<\s*(?:table|thead|tbody|tfoot|tr|th|td)\b/i.test(initialContent) || /\bstyle\s*=/i.test(initialContent);
+        const contentState = { visualContentDirty: false, requiresSource: requiresHtmlSource };
+        if (requiresHtmlSource) quill.enable(false);
+        enhanceToolbarDOM(toolbarEl, quill, shell, htmlEditor, hiddenInput, statusBar, contentState);
         attachTooltips(toolbarEl);
 
         editorContainer.__quill = quill;
@@ -840,7 +932,6 @@ if (typeof Quill === 'undefined') {
         });
 
         // Pre-populate content cleanly
-        const initialContent = hiddenInput.value || '';
         if (initialContent) {
             const cleanContent = initialContent.replace(/^<\?xml[^>]*\?>\s*/i, '');
             if (quill.clipboard && typeof quill.clipboard.dangerouslyPasteHTML === 'function') {
@@ -854,16 +945,25 @@ if (typeof Quill === 'undefined') {
         const syncContent = () => {
             const isHtmlMode = htmlEditor.classList.contains('active');
             if (isHtmlMode) {
-                quill.root.innerHTML = htmlEditor.value;
+                hiddenInput.value = htmlEditor.value;
+            } else if (contentState.visualContentDirty) {
+                const html = quill.root.innerHTML;
+                hiddenInput.value = html === '<p><br></p>' ? '' : html;
             }
-            const html = quill.root.innerHTML;
-            hiddenInput.value = html === '<p><br></p>' ? '' : html;
             updateStats(quill, statusBar);
         };
 
-        quill.on('text-change', syncContent);
+        quill.on('text-change', (_delta, _oldDelta, source) => {
+            if (source === 'user' && !htmlEditor.classList.contains('active')) {
+                contentState.visualContentDirty = true;
+            }
+            syncContent();
+        });
         quill.on('selection-change', () => updateStats(quill, statusBar));
-        htmlEditor.addEventListener('input', syncContent);
+        htmlEditor.addEventListener('input', () => {
+            hiddenInput.value = htmlEditor.value;
+            syncContent();
+        });
 
         const form = editorContainer.closest('form');
         if (form) {
@@ -884,6 +984,7 @@ if (typeof Quill === 'undefined') {
 
         // Initial stats update
         syncContent();
+        if (requiresHtmlSource) toolbarEl.querySelector('.ql-custom-html')?.click();
     };
 
     window.initProfessionalQuillEditors = function (formSelector, editorSelector, hiddenSelector, placeholder = 'Write content here...') {
