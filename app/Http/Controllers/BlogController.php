@@ -94,7 +94,7 @@ class BlogController extends Controller
         return view('blogs.show', compact('blog'));
     }
 
-    public function image(string $path)
+    public function image(Request $request, string $path)
     {
         $path = $this->normalizeImagePath($path);
 
@@ -102,6 +102,21 @@ class BlogController extends Controller
         abort_unless(Storage::disk('public')->exists($path), 404);
 
         $fullPath = Storage::disk('public')->path($path);
+        $width = (int) $request->query('w', 0);
+        $height = (int) $request->query('h', 0);
+
+        if ($width >= 40 && $width <= 1600 && extension_loaded('gd')) {
+            $thumbPath = $this->getOrCreateThumbnail($fullPath, $path, $width, $height);
+            if ($thumbPath && file_exists($thumbPath)) {
+                $thumbMime = str_ends_with($thumbPath, '.webp') ? 'image/webp' : 'image/jpeg';
+
+                return response()->file($thumbPath, [
+                    'Content-Type' => $thumbMime,
+                    'Cache-Control' => 'public, max-age=31536000, immutable',
+                ]);
+            }
+        }
+
         $mimeType = Storage::disk('public')->mimeType($path)
             ?: File::mimeType($fullPath)
             ?: 'application/octet-stream';
@@ -110,6 +125,61 @@ class BlogController extends Controller
             'Content-Type' => $mimeType,
             'Cache-Control' => 'public, max-age=31536000, immutable',
         ]);
+    }
+
+    private function getOrCreateThumbnail(string $fullPath, string $relativePath, int $targetWidth, int $targetHeight = 0): ?string
+    {
+        $info = @getimagesize($fullPath);
+        if (! $info || empty($info[0]) || empty($info[1])) {
+            return null;
+        }
+
+        [$srcW, $srcH, $type] = $info;
+        $ext = function_exists('imagewebp') ? 'webp' : 'jpg';
+        $cacheDir = storage_path('framework/cache/blog-thumbs');
+        if (! is_dir($cacheDir)) {
+            @mkdir($cacheDir, 0755, true);
+        }
+
+        $cacheKey = md5($relativePath.'|'.$targetWidth.'|'.$targetHeight.'|'.@filemtime($fullPath));
+        $cacheFile = $cacheDir.DIRECTORY_SEPARATOR.$cacheKey.'.'.$ext;
+
+        if (file_exists($cacheFile)) {
+            return $cacheFile;
+        }
+
+        $srcImg = match ($type) {
+            IMAGETYPE_JPEG => @imagecreatefromjpeg($fullPath),
+            IMAGETYPE_PNG => @imagecreatefrompng($fullPath),
+            IMAGETYPE_WEBP => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($fullPath) : null,
+            default => null,
+        };
+
+        if (! $srcImg) {
+            return null;
+        }
+
+        $dstW = min($targetWidth, $srcW);
+        $dstH = $targetHeight > 0 ? min($targetHeight, $srcH) : (int) round($srcH * ($dstW / $srcW));
+        if ($dstW <= 0 || $dstH <= 0) {
+            imagedestroy($srcImg);
+
+            return null;
+        }
+
+        $dstImg = imagecreatetruecolor($dstW, $dstH);
+        imagealphablending($dstImg, false);
+        imagesavealpha($dstImg, true);
+        imagecopyresampled($dstImg, $srcImg, 0, 0, 0, 0, $dstW, $dstH, $srcW, $srcH);
+
+        $saved = $ext === 'webp'
+            ? @imagewebp($dstImg, $cacheFile, 82)
+            : @imagejpeg($dstImg, $cacheFile, 82);
+
+        imagedestroy($srcImg);
+        imagedestroy($dstImg);
+
+        return $saved ? $cacheFile : null;
     }
 
     public function update(Request $request, Blog $blog)

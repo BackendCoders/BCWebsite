@@ -222,7 +222,7 @@ class BlogHtmlSanitizer
             }
 
             if ($name === 'id') {
-                if (! preg_match('/^[A-Za-z][A-Za-z0-9_.:-]*$/', $value)) {
+                if (! preg_match('/^[A-Za-z0-9][A-Za-z0-9_.:-]*$/', $value)) {
                     $element->removeAttributeNode($attribute);
                 }
                 continue;

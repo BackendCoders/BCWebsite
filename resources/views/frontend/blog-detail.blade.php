@@ -7,7 +7,7 @@
     $shareUrl = 'https://backendcodersindia.com/blog/' . $blog->slug;
     $tocItems = $blog->table_of_contents_items;
     $faqItems = $blog->faq_items;
-    $contentHtml = $blog->processed_content ?: $blog->content;
+    $contentHtml = $blog->processed_content;
 
     $author = $blog->resolved_author;
     $authorName = trim($blog->author_name ?? '');
@@ -119,12 +119,6 @@
             [
                 '@type' => 'ListItem',
                 'position' => 3,
-                'name' => $blog->category?->name ?? 'Article',
-                'item' => route('frontend.blog'),
-            ],
-            [
-                '@type' => 'ListItem',
-                'position' => 4,
                 'name' => $blog->title,
                 'item' => $shareUrl,
             ],
@@ -245,10 +239,6 @@
                     <span class="text-slate-500">/</span>
                     <a href="{{ route('frontend.blog') }}" class="transition hover:text-[#FD5528]">Blog</a>
                     <span class="text-slate-500">/</span>
-                    @if($blog->category)
-                        <a href="{{ route('frontend.blog') }}?category={{ $blog->category->id }}" class="transition hover:text-[#FD5528]">{{ $blog->category->name }}</a>
-                        <span class="text-slate-500">/</span>
-                    @endif
                     <span class="text-white font-semibold truncate max-w-[200px] sm:max-w-md" title="{{ $blog->title }}">{{ $blog->title }}</span>
                 </nav>
             </div>
@@ -506,9 +496,16 @@
                     <p class="text-xs font-semibold uppercase tracking-[0.35em] text-slate-400">Recent Posts</p>
                     <div class="mt-5 space-y-4">
                         @forelse($recentBlogs as $recent)
+                            @php
+                                $recentImgUrl = $recent->getImageUrl();
+                                $recentImgPath = (string) (parse_url($recentImgUrl, PHP_URL_PATH) ?: '');
+                                if (str_starts_with($recentImgPath, '/blog-images/blogs/')) {
+                                    $recentImgUrl .= (str_contains($recentImgUrl, '?') ? '&' : '?') . 'w=160&h=128';
+                                }
+                            @endphp
                             <a href="{{ route('frontend.blog-detail', $recent->slug) }}" class="group flex gap-3 rounded-2xl border border-slate-200 p-3 transition hover:-translate-y-0.5 hover:border-[#FD5528] hover:shadow-lg">
                                 <img 
-                                    src="{{ $recent->getImageUrl() }}"
+                                    src="{{ $recentImgUrl }}"
                                     alt="{{ $recent->title }}"
                                     width="80" height="64"
                                     class="h-16 w-20 rounded-xl object-cover"

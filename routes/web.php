@@ -63,7 +63,7 @@ Route::get('/sitemap.xml', function () {
         '/help' => ['view' => 'frontend/help.blade.php', 'slug' => 'help'],
         '/terms' => ['view' => 'frontend/terms.blade.php', 'slug' => 'terms'],
         '/privacy-policy' => ['view' => 'frontend/privacy_policy.blade.php', 'slug' => 'privacy-policy'],
-        '/page/seo-services' => ['view' => 'frontend/seo.blade.php', 'slug' => 'seo'],
+        '/seo' => ['view' => 'frontend/seo.blade.php', 'slug' => 'seo'],
         '/digital-marketing-agency-kanpur' => ['view' => 'frontend/digital_marketing_kanpur.blade.php', 'slug' => 'digital-marketing-agency-kanpur'],
         '/software-company-kanpur' => ['view' => 'frontend/software_company_kanpur.blade.php', 'slug' => 'software-company-kanpur'],
         '/page/social-media-management' => ['view' => 'frontend/social_media.blade.php', 'slug' => 'social-media-management'],
@@ -114,6 +114,7 @@ Route::get('/sitemap.xml', function () {
         'website-development-company-kanpur',
         'website-development-company-in-kanpur',
         'seo',
+        'seo-services',
         'seo-services-kanpur',
         'seo-company-kanpur',
         'social-media-management',
@@ -317,6 +318,24 @@ Route::get('/blog/category/{slug}', [HomeController::class, 'blogCategory'])->na
 Route::get('/blog/how-to-choose-a-website-development-company-in-kanpur', fn () => redirect()->route('frontend.blog-detail', ['slug' => 'how-to-choose-a-website-development-company'], 301));
 Route::get('/blog/7-best-website-development-companies-in-kanpur-2026-comparison', fn () => redirect()->route('frontend.blog-detail', ['slug' => 'how-to-choose-a-website-development-company'], 301));
 Route::get('/blog/small-business-india', fn () => redirect()->route('frontend.blog-detail', ['slug' => 'how-seo-services-in-kanpur-help-businesses-grow-online'], 301));
+Route::get('/blog/how-to-choose-a-software-development-companyin-india', function (\Illuminate\Http\Request $request) {
+    return redirect()->route(
+        'frontend.blog-detail',
+        array_merge(['slug' => 'how-to-choose-a-software-development-company-in-india'], $request->query()),
+        301
+    );
+});
+Route::get('/blog/how-to-choose-a-software-developmentcompanyin-india', function (\Illuminate\Http\Request $request) {
+    return redirect()->route(
+        'frontend.blog-detail',
+        array_merge(['slug' => 'how-to-choose-a-software-development-company-in-india'], $request->query()),
+        301
+    );
+});
+Route::permanentRedirect(
+    '/blog/blogwebsite-development-cost-india-2026',
+    '/blog/website-development-cost-india-2026'
+);
 Route::get('/blog/website-development-company-in-kanpur-build-a-website-that-drives-real-business-growth', function () {
     return redirect()->route('frontend.blog-detail', ['slug' => 'how-to-choose-a-website-development-company'], 301);
 });
@@ -350,8 +369,17 @@ Route::get('/social_media', function () {
     return redirect()->route('frontend.page', ['slug' => 'social-media-management'], 301);
 });
 
-Route::get('/page/seo-services', [HomeController::class, 'seo'])->name('frontend.seo');
-Route::get('/seo', fn () => redirect()->route('frontend.seo', request()->query(), 301));
+Route::get('/page/seo-services', function () {
+    $location = 'https://backendcodersindia.com/seo';
+    $queryString = request()->getQueryString();
+
+    if ($queryString !== null && $queryString !== '') {
+        $location .= '?' . $queryString;
+    }
+
+    return redirect()->to($location, 301);
+});
+Route::get('/seo', [HomeController::class, 'seo'])->name('frontend.seo');
 Route::get('/digital-marketing-agency-kanpur', [HomeController::class, 'digital_marketing_kanpur'])->name('frontend.digital_marketing_kanpur');
 Route::get('/software-company-kanpur', [HomeController::class, 'software_company_kanpur'])->name('frontend.software_company_kanpur');
 Route::get('/software-development-company-kanpur', fn () => redirect()->route('frontend.software_company_kanpur', [], 301));
@@ -661,6 +689,12 @@ Route::post('office-images/{officeImage}/toggle/{field}', [OfficeImageController
 
 Route::match(['get', 'post'], '/botman', [BotmanController::class, 'handle'])
     ->name('botman.controller-handle');
+
+Route::get('/csrf-token', function () {
+    return response()
+        ->json(['token' => csrf_token()])
+        ->header('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+})->name('csrf.token');
 
 Route::post('/botman/web-chat', [BotmanController::class, 'webChat'])
     ->name('botman.controller-web-chat');
