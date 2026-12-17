@@ -25,7 +25,17 @@ class GoogleReviewsResilienceTest extends TestCase
         $this->get('/')->assertStatus(200);
         $this->get('/reviews')
             ->assertStatus(200)
-            ->assertSee('Google reviews will appear here', false);
+            ->assertSee('Live Google Business Profile reviews will appear here', false)
+            ->assertSee('Minwoon Jung', false)
+            ->assertSee('Peter Farrell', false)
+            ->assertSee('Veera Linga', false)
+            ->assertSee('Vishwanath Pratap Singh Yadav', false);
+
+        $this->get('/reviews?platform=Upwork')
+            ->assertStatus(200)
+            ->assertSee('Minwoon Jung', false)
+            ->assertDontSee('Vishwanath Pratap Singh Yadav', false);
+
         $this->get('/review')->assertStatus(301);
 
         $this->actingAs($admin)->get('/dashboard')->assertStatus(200);

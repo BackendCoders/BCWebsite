@@ -42,8 +42,15 @@
             </div>
 
             <form method="GET" action="{{ route('frontend.reviews') }}" class="mb-8 grid gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 md:grid-cols-12 md:items-end">
-                <label class="text-xs font-semibold text-slate-600 md:col-span-5">Search reviews
+                <label class="text-xs font-semibold text-slate-600 md:col-span-4">Search reviews
                     <input type="search" name="q" value="{{ $search }}" placeholder="Reviewer or keyword" class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-[#FD5528] focus:ring-[#FD5528]">
+                </label>
+                <label class="text-xs font-semibold text-slate-600 md:col-span-2">Platform
+                    <select name="platform" class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-[#FD5528] focus:ring-[#FD5528]">
+                        <option value="all" @selected(($platform ?? 'all') === 'all')>All platforms</option>
+                        <option value="Google" @selected(($platform ?? 'all') === 'Google')>Google</option>
+                        <option value="Upwork" @selected(($platform ?? 'all') === 'Upwork')>Upwork</option>
+                    </select>
                 </label>
                 <label class="text-xs font-semibold text-slate-600 md:col-span-2">Rating
                     <select name="rating" class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-[#FD5528] focus:ring-[#FD5528]">
@@ -51,7 +58,7 @@
                         @foreach([5, 4, 3, 2, 1] as $stars)<option value="{{ $stars }}" @selected($rating === (string) $stars)>{{ $stars }} {{ $stars === 1 ? 'star' : 'stars' }}</option>@endforeach
                     </select>
                 </label>
-                <label class="text-xs font-semibold text-slate-600 md:col-span-3">Sort by
+                <label class="text-xs font-semibold text-slate-600 md:col-span-2">Sort by
                     <select name="sort" class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-[#FD5528] focus:ring-[#FD5528]">
                         <option value="newest" @selected(($sort ?? 'newest') === 'newest')>Newest first</option>
                         <option value="featured" @selected(($sort ?? 'newest') === 'featured')>Featured first</option>
@@ -159,7 +166,53 @@
                     </script>
                 @endif
             @else
-                <div class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 py-16 text-center"><div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white shadow-sm"><img src="{{ asset('assets/icons/google.png') }}" alt="Google" width="24" height="24" class="h-6 w-6 object-contain"></div><h3 class="mt-4 text-lg font-bold">{{ $integration?->last_sync_status === 'error' ? 'Reviews could not be loaded' : 'Google reviews will appear here' }}</h3><p class="mx-auto mt-1 max-w-xl text-sm text-slate-500">{{ $integration?->last_sync_status === 'error' ? 'The latest synchronization did not complete. Please try again later.' : 'This page displays reviews after the Google Business Profile connection has been configured and synchronized.' }}</p>@if($search !== '' || $rating !== 'all')<a href="{{ route('frontend.reviews') }}" class="mt-4 inline-flex rounded-lg bg-white px-4 py-2 text-sm font-bold text-[#FD5528] ring-1 ring-slate-200">Clear filters</a>@endif</div>
+                <div class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 py-12 text-center"><div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white shadow-sm"><img src="{{ asset('assets/icons/google.png') }}" alt="Google" width="24" height="24" class="h-6 w-6 object-contain"></div><h3 class="mt-4 text-lg font-bold">{{ $integration?->last_sync_status === 'error' ? 'Live Google Business Profile sync pending' : 'Live Google Business Profile reviews will appear here' }}</h3><p class="mx-auto mt-1 max-w-xl text-sm text-slate-500">{{ $integration?->last_sync_status === 'error' ? 'The latest synchronization did not complete. Verified client testimonials remain visible below.' : 'Live Google Business Profile reviews will appear here once OAuth synchronization is completed. Verified client testimonials are shown below.' }}</p>@if($search !== '' || $rating !== 'all' || ($platform ?? 'all') !== 'all')<a href="{{ route('frontend.reviews') }}" class="mt-4 inline-flex rounded-lg bg-white px-4 py-2 text-sm font-bold text-[#FD5528] ring-1 ring-slate-200">Clear filters</a>@endif</div>
+            @endif
+
+            @if(($staticTestimonials ?? collect())->isNotEmpty())
+                <div class="mt-14 border-t border-slate-200 pt-12">
+                    <div class="mb-7 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                        <div>
+                            <p class="text-xs font-bold uppercase tracking-[.2em] text-[#FD5528]">Client Testimonials</p>
+                            <h2 class="mt-1.5 font-[Space_Grotesk] text-2xl font-bold text-slate-900 sm:text-3xl">Verified Client Testimonials</h2>
+                            <p class="mt-1 text-sm text-slate-500">Approved client feedback from completed engagements (distinct from live-synced Google Business Profile reviews).</p>
+                        </div>
+                    </div>
+
+                    <div class="columns-1 gap-5 space-y-5 md:columns-2 lg:columns-3">
+                        @foreach($staticTestimonials as $item)
+                            <article class="break-inside-avoid flex flex-col rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_10px_30px_rgba(15,23,42,.05)] transition hover:-translate-y-0.5 hover:shadow-[0_18px_40px_rgba(15,23,42,.09)]">
+                                <div class="flex items-start justify-between gap-3">
+                                    <div class="flex min-w-0 items-center gap-3">
+                                        <img src="{{ asset($item['avatar']) }}" alt="{{ $item['reviewer_name'] }}" width="48" height="48" loading="lazy" decoding="async" class="h-12 w-12 shrink-0 rounded-full bg-slate-100 object-cover">
+                                        <div class="min-w-0">
+                                            <h3 class="truncate font-bold text-slate-900">{{ $item['reviewer_name'] }}</h3>
+                                            <p class="text-xs text-slate-500">{{ $item['role'] }} • {{ $item['country'] }}</p>
+                                        </div>
+                                    </div>
+                                    @if(!empty($item['platform_url']))
+                                        <a href="{{ $item['platform_url'] }}" target="_blank" rel="noopener noreferrer" aria-label="{{ $item['platform'] }}">
+                                            <img src="{{ asset($item['platform_icon']) }}" alt="{{ $item['platform'] }}" width="24" height="24" loading="lazy" class="h-6 w-6 object-contain opacity-85">
+                                        </a>
+                                    @else
+                                        <img src="{{ asset($item['platform_icon']) }}" alt="{{ $item['platform'] }}" width="24" height="24" loading="lazy" class="h-6 w-6 object-contain opacity-85">
+                                    @endif
+                                </div>
+
+                                <div class="mt-4 text-lg tracking-widest text-amber-500" aria-label="{{ $item['rating'] }} out of 5 stars">{{ str_repeat('★', $item['rating']) }}</div>
+
+                                <blockquote class="mt-3 flex-1 text-sm leading-7 text-slate-600">
+                                    “{{ $item['comment'] }}”
+                                </blockquote>
+
+                                <div class="mt-6 flex items-center justify-between border-t border-slate-100 pt-4 text-xs text-slate-400">
+                                    <span>{{ $item['date_label'] }}</span>
+                                    <span class="font-semibold text-[#C2410C]">{{ $item['source_label'] }}</span>
+                                </div>
+                            </article>
+                        @endforeach
+                    </div>
+                </div>
             @endif
         </div>
     </section>

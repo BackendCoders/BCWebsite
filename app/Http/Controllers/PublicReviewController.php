@@ -14,6 +14,7 @@ class PublicReviewController extends Controller
     {
         $search = trim((string) $request->query('q', ''));
         $rating = (string) $request->query('rating', 'all');
+        $platform = (string) $request->query('platform', 'all');
         $sort = (string) $request->query('sort', 'newest');
         $integration = null;
         $displayEnabled = true;
@@ -26,7 +27,7 @@ class PublicReviewController extends Controller
                 $integration = GoogleReviewIntegration::query()->first();
                 $displayEnabled = $integration?->display_enabled ?? true;
 
-                if ($displayEnabled) {
+                if ($displayEnabled && in_array($platform, ['all', 'Google'], true)) {
                     $counts = GoogleReview::query()
                         ->selectRaw('rating, COUNT(*) as total')
                         ->groupBy('rating')
@@ -49,10 +50,10 @@ class PublicReviewController extends Controller
                     }
 
                     match ($sort) {
-                        'newest' => $query->orderByDesc('review_created_at')->orderByDesc('id'),
+                        'featured' => $query->orderByDesc('featured')->orderByDesc('review_created_at')->orderByDesc('id'),
                         'highest' => $query->orderByDesc('rating')->orderByDesc('review_created_at')->orderByDesc('id'),
                         'lowest' => $query->orderBy('rating')->orderByDesc('review_created_at')->orderByDesc('id'),
-                        default => $query->orderByDesc('featured')->orderByDesc('review_created_at')->orderByDesc('id'),
+                        default => $query->orderByDesc('review_created_at')->orderByDesc('id'),
                     };
 
                     $reviews = $query->get();
@@ -67,20 +68,45 @@ class PublicReviewController extends Controller
             }
         }
 
+        $staticTestimonials = collect(config('reviews.testimonials', []))
+            ->filter(function (array $item) use ($search, $rating, $platform): bool {
+                if ($platform !== 'all' && strcasecmp((string) ($item['platform'] ?? ''), $platform) !== 0) {
+                    return false;
+                }
+                if (in_array($rating, ['1', '2', '3', '4', '5'], true) && (int) ($item['rating'] ?? 0) !== (int) $rating) {
+                    return false;
+                }
+                if ($search !== '') {
+                    $haystack = strtolower(($item['reviewer_name'] ?? '').' '.($item['comment'] ?? '').' '.($item['country'] ?? ''));
+
+                    return str_contains($haystack, strtolower($search));
+                }
+
+                return true;
+            });
+
+        $staticTestimonials = match ($sort) {
+            'highest' => $staticTestimonials->sortByDesc('rating')->values(),
+            'lowest' => $staticTestimonials->sortBy('rating')->values(),
+            default => $staticTestimonials->sortByDesc('timestamp')->values(),
+        };
+
         $page = (object) [
-            'title' => 'Google Reviews | Backend Coders India',
-            'meta_title' => 'Google Reviews | Backend Coders India',
-            'meta_description' => 'Read customer reviews fetched from Backend Coders India’s verified Google Business Profile.',
+            'title' => 'Client Testimonials & Google Reviews | Backend Coders India',
+            'meta_title' => 'Client Testimonials & Google Reviews | Backend Coders India',
+            'meta_description' => 'Read verified client testimonials and Google Business Profile reviews for Backend Coders India.',
             'canonical_url' => route('frontend.reviews'),
             'is_index' => true,
         ];
 
         return view('frontend.review', [
             'reviews' => $reviews,
+            'staticTestimonials' => $staticTestimonials,
             'ratingBreakdown' => $ratingBreakdown,
             'storedTotalCount' => $storedTotalCount,
             'search' => $search,
             'rating' => $rating,
+            'platform' => $platform,
             'sort' => $sort,
             'page' => $page,
             'integration' => $integration,
