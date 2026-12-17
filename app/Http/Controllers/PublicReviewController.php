@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\GoogleReview;
 use App\Models\GoogleReviewIntegration;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -15,38 +14,56 @@ class PublicReviewController extends Controller
     {
         $search = trim((string) $request->query('q', ''));
         $rating = (string) $request->query('rating', 'all');
+        $sort = (string) $request->query('sort', 'featured');
         $integration = null;
         $displayEnabled = true;
-        $reviews = new LengthAwarePaginator([], 0, 9, 1, [
-            'path' => $request->url(),
-            'query' => $request->query(),
-        ]);
+        $reviews = collect();
+        $ratingBreakdown = [5 => 0, 4 => 0, 3 => 0, 2 => 0, 1 => 0];
+        $storedTotalCount = 0;
 
         if (GoogleReview::tablesReady()) {
             try {
                 $integration = GoogleReviewIntegration::query()->first();
                 $displayEnabled = $integration?->display_enabled ?? true;
 
-                $query = GoogleReview::query()->orderByDesc('featured')->orderByDesc('review_created_at')->orderByDesc('id');
-                if ($search !== '') {
-                    $query->where(function ($builder) use ($search) {
-                        $builder->where('reviewer_name', 'like', '%'.$search.'%')
-                            ->orWhere('comment', 'like', '%'.$search.'%');
-                    });
-                }
-                if (in_array($rating, ['1', '2', '3', '4', '5'], true)) {
-                    $query->where('rating', (int) $rating);
-                }
+                if ($displayEnabled) {
+                    $counts = GoogleReview::query()
+                        ->selectRaw('rating, COUNT(*) as total')
+                        ->groupBy('rating')
+                        ->pluck('total', 'rating');
 
-                $reviews = $displayEnabled
-                    ? $query->paginate(9)->withQueryString()
-                    : GoogleReview::query()->whereRaw('1 = 0')->paginate(9);
+                    foreach ([5, 4, 3, 2, 1] as $star) {
+                        $ratingBreakdown[$star] = (int) ($counts[$star] ?? 0);
+                        $storedTotalCount += $ratingBreakdown[$star];
+                    }
+
+                    $query = GoogleReview::query();
+                    if ($search !== '') {
+                        $query->where(function ($builder) use ($search) {
+                            $builder->where('reviewer_name', 'like', '%'.$search.'%')
+                                ->orWhere('comment', 'like', '%'.$search.'%');
+                        });
+                    }
+                    if (in_array($rating, ['1', '2', '3', '4', '5'], true)) {
+                        $query->where('rating', (int) $rating);
+                    }
+
+                    match ($sort) {
+                        'newest' => $query->orderByDesc('review_created_at')->orderByDesc('id'),
+                        'highest' => $query->orderByDesc('rating')->orderByDesc('review_created_at')->orderByDesc('id'),
+                        'lowest' => $query->orderBy('rating')->orderByDesc('review_created_at')->orderByDesc('id'),
+                        default => $query->orderByDesc('featured')->orderByDesc('review_created_at')->orderByDesc('id'),
+                    };
+
+                    $reviews = $query->get();
+                }
             } catch (Throwable $exception) {
                 Log::warning('Public Google reviews query failed; rendering fallback state.', [
                     'exception' => $exception->getMessage(),
                 ]);
                 $integration = null;
                 $displayEnabled = true;
+                $reviews = collect();
             }
         }
 
@@ -60,8 +77,11 @@ class PublicReviewController extends Controller
 
         return view('frontend.review', [
             'reviews' => $reviews,
+            'ratingBreakdown' => $ratingBreakdown,
+            'storedTotalCount' => $storedTotalCount,
             'search' => $search,
             'rating' => $rating,
+            'sort' => $sort,
             'page' => $page,
             'integration' => $integration,
             'displayEnabled' => $displayEnabled,

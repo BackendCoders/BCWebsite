@@ -183,4 +183,33 @@ class GoogleReviewsResilienceTest extends TestCase
 
         $this->get('/')->assertStatus(200)->assertDontSee('id="google-reviews"', false);
     }
+
+    public function test_review_page_displays_all_synced_reviews_with_rating_breakdown_and_show_all_controls(): void
+    {
+        GoogleReviewIntegration::create([
+            'display_enabled' => true,
+            'average_rating' => 4.8,
+            'review_count' => 12,
+            'last_synced_at' => now(),
+            'last_sync_status' => 'success',
+        ]);
+
+        for ($i = 1; $i <= 12; $i++) {
+            GoogleReview::create([
+                'google_review_id' => 'all-rev-'.$i,
+                'reviewer_name' => 'Reviewer '.$i,
+                'rating' => $i === 12 ? 4 : 5,
+                'comment' => 'Verified review comment '.$i,
+                'review_created_at' => now()->subDays($i),
+            ]);
+        }
+
+        $response = $this->get('/review?sort=newest');
+        $response->assertStatus(200);
+        $response->assertSee('Reviewer 1', false);
+        $response->assertSee('Reviewer 12', false);
+        $response->assertSee('Show All (12)', false);
+        $response->assertSee('Load More Reviews', false);
+        $response->assertSee('5★', false);
+    }
 }
