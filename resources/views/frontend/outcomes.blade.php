@@ -25,7 +25,7 @@
 
 <main class="overflow-x-hidden bg-white text-slate-900">
     {{-- 1. HERO SECTION – PREMIUM DARK DESIGN --}}
-    <section class="relative isolate overflow-hidden bg-[#050507] px-4 py-16 text-white sm:px-6 sm:py-24 lg:px-8">
+    <section class="relative isolate overflow-hidden bg-[#050507] px-4 py-16 text-white sm:px-6 sm:py-24 lg:px-8" style="background-color:#050507;color:#ffffff;">
         <div class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,rgba(253,85,40,0.22),transparent_55%),radial-gradient(circle_at_bottom_right,rgba(56,189,248,0.10),transparent_45%)]"></div>
         <div class="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[540px] w-[540px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.06]"></div>
         <div class="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[780px] w-[780px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#FD5528]/10"></div>
@@ -236,7 +236,7 @@
     @include('partials.google-reviews-section')
 
     {{-- 5. LEAD GENERATION SECTION (DARK BACKGROUND) --}}
-    <section id="enquiry-form" class="relative overflow-hidden bg-[#0b0d13] px-4 py-16 text-white sm:px-6 lg:px-8 lg:py-24">
+    <section id="enquiry-form" class="relative overflow-hidden bg-[#0b0d13] px-4 py-16 text-white sm:px-6 lg:px-8 lg:py-24" style="background-color:#0b0d13;color:#ffffff;">
         <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(253,85,40,0.20),transparent_45%)]"></div>
 
         <div class="relative mx-auto grid max-w-6xl items-start gap-10 lg:grid-cols-[1fr_1.15fr]">
@@ -341,7 +341,7 @@
     </section>
 
     {{-- 6. SERVICES / SOLUTIONS CARDS WITH CATEGORY FILTERS (DARK SECTION) --}}
-    <section class="border-t border-white/10 bg-[#070709] px-4 py-16 text-white sm:px-6 lg:px-8 lg:py-20">
+    <section class="border-t border-white/10 bg-[#070709] px-4 py-16 text-white sm:px-6 lg:px-8 lg:py-20" style="background-color:#070709;color:#ffffff;">
         <div class="mx-auto max-w-6xl">
             <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
                 <div>
@@ -389,7 +389,7 @@
     </section>
 
     {{-- 7. FAQ ACCORDION (DARK SECTION) --}}
-    <section class="border-t border-white/10 bg-[#0b0d13] px-4 py-16 text-white sm:px-6 lg:px-8 lg:py-20">
+    <section class="border-t border-white/10 bg-[#0b0d13] px-4 py-16 text-white sm:px-6 lg:px-8 lg:py-20" style="background-color:#0b0d13;color:#ffffff;">
         <div class="mx-auto max-w-4xl">
             <h2 class="text-center text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
                 Frequently Asked Questions

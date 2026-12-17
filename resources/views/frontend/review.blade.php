@@ -2,7 +2,7 @@
 
 @section('content')
 <main class="bg-white text-slate-900">
-    <section class="relative isolate overflow-hidden bg-[#050507] px-5 py-20 text-white sm:px-8 sm:py-28">
+    <section class="relative isolate overflow-hidden bg-[#050507] px-5 py-20 text-white sm:px-8 sm:py-28" style="background-color:#050507;color:#ffffff;">
         <div class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,rgba(253,85,40,.22),transparent_56%)]"></div>
         <div class="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.06]"></div>
         <div class="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[760px] w-[760px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#FD5528]/10"></div>
@@ -40,25 +40,25 @@
                 @if(filled($reviewsUrl))<a href="{{ $reviewsUrl }}" target="_blank" rel="noopener noreferrer" class="text-sm font-bold text-[#FD5528] hover:text-orange-700">View all reviews on Google ↗</a>@endif
             </div>
 
-            <form method="GET" action="{{ route('frontend.review') }}" class="mb-8 grid gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-[1fr_160px_170px_auto] sm:items-end">
-                <label class="text-xs font-semibold text-slate-600">Search reviews
-                    <input type="search" name="q" value="{{ $search }}" placeholder="Reviewer or keyword" class="mt-1.5 w-full rounded-xl border-slate-300 bg-white text-sm focus:border-[#FD5528] focus:ring-[#FD5528]">
+            <form method="GET" action="{{ route('frontend.review') }}" class="mb-8 grid gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 md:grid-cols-12 md:items-end">
+                <label class="text-xs font-semibold text-slate-600 md:col-span-5">Search reviews
+                    <input type="search" name="q" value="{{ $search }}" placeholder="Reviewer or keyword" class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-[#FD5528] focus:ring-[#FD5528]">
                 </label>
-                <label class="text-xs font-semibold text-slate-600">Rating
-                    <select name="rating" class="mt-1.5 w-full rounded-xl border-slate-300 bg-white text-sm focus:border-[#FD5528] focus:ring-[#FD5528]">
+                <label class="text-xs font-semibold text-slate-600 md:col-span-2">Rating
+                    <select name="rating" class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-[#FD5528] focus:ring-[#FD5528]">
                         <option value="all" @selected($rating === 'all')>All ratings</option>
                         @foreach([5, 4, 3, 2, 1] as $stars)<option value="{{ $stars }}" @selected($rating === (string) $stars)>{{ $stars }} {{ $stars === 1 ? 'star' : 'stars' }}</option>@endforeach
                     </select>
                 </label>
-                <label class="text-xs font-semibold text-slate-600">Sort by
-                    <select name="sort" class="mt-1.5 w-full rounded-xl border-slate-300 bg-white text-sm focus:border-[#FD5528] focus:ring-[#FD5528]">
+                <label class="text-xs font-semibold text-slate-600 md:col-span-3">Sort by
+                    <select name="sort" class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-[#FD5528] focus:ring-[#FD5528]">
                         <option value="featured" @selected(($sort ?? 'featured') === 'featured')>Featured first</option>
                         <option value="newest" @selected(($sort ?? 'featured') === 'newest')>Newest first</option>
                         <option value="highest" @selected(($sort ?? 'featured') === 'highest')>Highest rated</option>
                         <option value="lowest" @selected(($sort ?? 'featured') === 'lowest')>Lowest rated</option>
                     </select>
                 </label>
-                <div class="flex gap-2"><button class="rounded-xl bg-[#FD5528] px-5 py-2.5 text-sm font-bold text-white hover:bg-orange-600">Apply</button><a href="{{ route('frontend.review') }}" class="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100">Reset</a></div>
+                <div class="flex gap-2 md:col-span-2"><button class="flex-1 rounded-xl bg-[#FD5528] px-4 py-2.5 text-sm font-bold text-white hover:bg-orange-600">Apply</button><a href="{{ route('frontend.review') }}" class="rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100">Reset</a></div>
             </form>
 
             @if($displayEnabled && ($storedTotalCount ?? 0) > 0)
