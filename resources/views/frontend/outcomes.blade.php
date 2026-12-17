@@ -39,11 +39,11 @@
             </div>
 
             <h1 class="mx-auto mt-7 max-w-4xl text-4xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl leading-[1.12]">
-                Real Teams. <span class="text-[#FD5528]">Real Software.</span> Real Outcomes.
+                {{ $heroTitle ?? 'Real Teams. Real Software. Real Outcomes.' }}
             </h1>
 
             <p class="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
-                Custom web applications, CRM/ERP platforms, mobile apps, and technical SEO engineered for measurable operational clarity and long-term business growth.
+                {{ $heroSubtitle ?? 'Custom web applications, CRM/ERP platforms, mobile apps, and technical SEO engineered for measurable operational clarity and long-term business growth.' }}
             </p>
 
             {{-- Floating Stat Cards --}}
@@ -539,6 +539,29 @@
             submitBtn.textContent = originalText;
         }
     });
+    // 5. Subtle count-up animation for metric cards
+    if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                if (!entry.isIntersecting) return;
+                const el = entry.target;
+                const target = parseInt(el.dataset.countup || '0', 10);
+                if (!target || el.dataset.counted === '1') return;
+                el.dataset.counted = '1';
+                const start = performance.now();
+                const duration = 600;
+                const step = (now) => {
+                    const progress = Math.min(1, (now - start) / duration);
+                    el.textContent = Math.max(1, Math.round(target * progress));
+                    if (progress < 1) requestAnimationFrame(step);
+                    else el.textContent = target;
+                };
+                requestAnimationFrame(step);
+                observer.unobserve(el);
+            });
+        }, { threshold: 0.3 });
+        document.querySelectorAll('[data-countup]').forEach((el) => observer.observe(el));
+    }
 })();
 </script>
 @endsection

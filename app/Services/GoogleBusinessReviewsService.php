@@ -67,6 +67,7 @@ class GoogleBusinessReviewsService
     {
         Cache::forget(self::HOMEPAGE_CACHE_KEY.'.6');
         Cache::forget(self::HOMEPAGE_CACHE_KEY.'.9');
+        Cache::forget(self::HOMEPAGE_CACHE_KEY.'.12');
     }
 
     public function isConfigured(): bool

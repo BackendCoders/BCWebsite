@@ -95,7 +95,14 @@ class OutcomesController extends Controller
 
         $serviceGroups = $services->pluck('group')->unique()->values();
 
-        $googleReviewsData = $googleReviews->cachedHomepageData(6);
+        $cmsOutcomesPage = Page::with('sections.items')
+            ->where('slug', 'outcomes')
+            ->first();
+
+        $heroSection = $cmsOutcomesPage?->sections?->firstWhere('key', 'hero');
+        $faqSection = $cmsOutcomesPage?->sections?->firstWhere('key', 'faqs');
+
+        $googleReviewsData = $googleReviews->cachedHomepageData(12);
         $publishedBlogsCount = Blog::query()->where('is_published', true)->count();
 
         $captchaNum1 = random_int(2, 9);
@@ -105,7 +112,12 @@ class OutcomesController extends Controller
             'expires_at' => now()->addMinutes(15)->timestamp,
         ]]);
 
-        $faqs = [
+        $cmsFaqs = $faqSection?->items?->map(fn ($item) => [
+            'question' => trim((string) ($item->title ?? '')),
+            'answer' => trim((string) ($item->description ?? '')),
+        ])->filter(fn ($item) => $item['question'] !== '' && $item['answer'] !== '')->values()->all() ?? [];
+
+        $faqs = ! empty($cmsFaqs) ? $cmsFaqs : [
             [
                 'question' => 'What types of software and websites does Backend Coders India build?',
                 'answer' => 'We design and engineer custom web applications, business websites, CRM/ERP and POS software, ecommerce stores, mobile apps, and technical SEO implementations tailored to each client’s workflow.',
@@ -129,15 +141,17 @@ class OutcomesController extends Controller
         ];
 
         $page = (object) [
-            'title' => 'Client Outcomes, Projects & Verified Reviews | Backend Coders India',
-            'meta_title' => 'Client Outcomes, Projects & Verified Reviews | Backend Coders India',
-            'meta_description' => 'Explore real software projects, custom web applications, ERP solutions, and verified Google customer reviews from Backend Coders India.',
+            'title' => $cmsOutcomesPage?->meta_title ?: 'Client Outcomes, Projects & Verified Reviews | Backend Coders India',
+            'meta_title' => $cmsOutcomesPage?->meta_title ?: 'Client Outcomes, Projects & Verified Reviews | Backend Coders India',
+            'meta_description' => $cmsOutcomesPage?->meta_description ?: 'Explore real software projects, custom web applications, ERP solutions, and verified Google customer reviews from Backend Coders India.',
             'canonical_url' => route('frontend.outcomes'),
             'is_index' => true,
         ];
 
         return view('frontend.outcomes', [
             'page' => $page,
+            'heroTitle' => $heroSection?->title ?: 'Real Teams. Real Software. Real Outcomes.',
+            'heroSubtitle' => $heroSection?->subtitle ?: 'Custom web applications, CRM/ERP platforms, mobile apps, and technical SEO engineered for measurable operational clarity and long-term business growth.',
             'projects' => $projects,
             'projectCategories' => $projectCategories,
             'services' => $services,

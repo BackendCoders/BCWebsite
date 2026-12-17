@@ -55,9 +55,9 @@
         </div>
 
         @if($grReviews->count())
-            <div class="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-                @foreach($grReviews as $review)
-                    <article class="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_12px_35px_rgba(15,23,42,.05)] transition hover:-translate-y-0.5 hover:shadow-[0_18px_45px_rgba(15,23,42,.09)]">
+            <div class="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3" id="googleReviewsGrid">
+                @foreach($grReviews as $grIndex => $review)
+                    <article data-google-review-card class="{{ $grIndex >= 6 ? 'hidden ' : '' }}flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_12px_35px_rgba(15,23,42,.05)] transition hover:-translate-y-0.5 hover:shadow-[0_18px_45px_rgba(15,23,42,.09)]">
                         <div class="flex items-center gap-3">
                             @if($review->reviewer_profile_photo_url)
                                 <img src="{{ $review->reviewer_profile_photo_url }}" alt="" width="44" height="44" loading="lazy" referrerpolicy="no-referrer" class="h-11 w-11 shrink-0 rounded-full bg-slate-100 object-cover">
@@ -103,6 +103,25 @@
                     </article>
                 @endforeach
             </div>
+            @if($grReviews->count() > 6)
+                <div class="mt-8 text-center">
+                    <button type="button" id="loadMoreGoogleReviewsBtn" class="inline-flex items-center rounded-xl border border-slate-300 bg-white px-6 py-3 text-sm font-bold text-slate-800 shadow-sm transition hover:border-[#FD5528] hover:text-[#FD5528]">
+                        Load More Reviews
+                    </button>
+                </div>
+                <script>
+                    (function () {
+                        const btn = document.getElementById('loadMoreGoogleReviewsBtn');
+                        if (!btn) return;
+                        btn.addEventListener('click', function () {
+                            document.querySelectorAll('[data-google-review-card].hidden').forEach(function (card) {
+                                card.classList.remove('hidden');
+                            });
+                            btn.classList.add('hidden');
+                        });
+                    })();
+                </script>
+            @endif
         @else
             <div class="mt-8 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center">
                 <p class="text-sm font-semibold text-slate-700">Google Business Profile reviews will appear here automatically once synchronized.</p>
