@@ -166,25 +166,34 @@
                     </script>
                 @endif
             @else
-                <div class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 py-12 text-center"><div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white shadow-sm"><img src="{{ asset('assets/icons/google.png') }}" alt="Google" width="24" height="24" class="h-6 w-6 object-contain"></div><h3 class="mt-4 text-lg font-bold">{{ $integration?->last_sync_status === 'error' ? 'Live Google Business Profile sync pending' : 'Live Google Business Profile reviews will appear here' }}</h3><p class="mx-auto mt-1 max-w-xl text-sm text-slate-500">{{ $integration?->last_sync_status === 'error' ? 'The latest synchronization did not complete. Verified client testimonials remain visible below.' : 'Live Google Business Profile reviews will appear here once OAuth synchronization is completed. Verified client testimonials are shown below.' }}</p>@if($search !== '' || $rating !== 'all' || ($platform ?? 'all') !== 'all')<a href="{{ route('frontend.reviews') }}" class="mt-4 inline-flex rounded-lg bg-white px-4 py-2 text-sm font-bold text-[#FD5528] ring-1 ring-slate-200">Clear filters</a>@endif</div>
+                @if(($staticTestimonials ?? collect())->isEmpty())
+                    <div class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 py-12 text-center"><div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white shadow-sm"><img src="{{ asset('assets/icons/google.png') }}" alt="Google" width="24" height="24" class="h-6 w-6 object-contain"></div><h3 class="mt-4 text-lg font-bold">{{ $integration?->last_sync_status === 'error' ? 'Live Google Business Profile sync pending' : 'Live Google Business Profile reviews will appear here' }}</h3><p class="mx-auto mt-1 max-w-xl text-sm text-slate-500">{{ $integration?->last_sync_status === 'error' ? 'The latest synchronization did not complete. Please try again later.' : 'No reviews match the selected filters.' }}</p>@if($search !== '' || $rating !== 'all' || ($platform ?? 'all') !== 'all')<a href="{{ route('frontend.reviews') }}" class="mt-4 inline-flex rounded-lg bg-white px-4 py-2 text-sm font-bold text-[#FD5528] ring-1 ring-slate-200">Clear filters</a>@endif</div>
+                @endif
             @endif
 
             @if(($staticTestimonials ?? collect())->isNotEmpty())
-                <div class="mt-14 border-t border-slate-200 pt-12">
+                <div class="{{ $reviews->count() ? 'mt-14 border-t border-slate-200 pt-12' : '' }}">
                     <div class="mb-7 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
                         <div>
-                            <p class="text-xs font-bold uppercase tracking-[.2em] text-[#FD5528]">Client Testimonials</p>
-                            <h2 class="mt-1.5 font-[Space_Grotesk] text-2xl font-bold text-slate-900 sm:text-3xl">Verified Client Testimonials</h2>
-                            <p class="mt-1 text-sm text-slate-500">Approved client feedback from completed engagements (distinct from live-synced Google Business Profile reviews).</p>
+                            <p class="text-xs font-bold uppercase tracking-[.2em] text-[#FD5528]">Verified Customer Feedback</p>
+                            <h2 class="mt-1.5 font-[Space_Grotesk] text-2xl font-bold text-slate-900 sm:text-3xl">Client Reviews & Testimonials ({{ $staticTestimonials->count() }})</h2>
+                            <p class="mt-1 text-sm text-slate-500">Showing <span id="visibleStaticCount">{{ min(9, $staticTestimonials->count()) }}</span> of {{ $staticTestimonials->count() }} verified reviews.</p>
                         </div>
                     </div>
 
-                    <div class="columns-1 gap-5 space-y-5 md:columns-2 lg:columns-3">
-                        @foreach($staticTestimonials as $item)
-                            <article class="break-inside-avoid flex flex-col rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_10px_30px_rgba(15,23,42,.05)] transition hover:-translate-y-0.5 hover:shadow-[0_18px_40px_rgba(15,23,42,.09)]">
+                    <div class="columns-1 gap-5 space-y-5 md:columns-2 lg:columns-3" id="staticReviewsGrid">
+                        @foreach($staticTestimonials as $stIndex => $item)
+                            @php
+                                $initials = strtoupper(collect(preg_split('/\s+/', trim((string) $item['reviewer_name'])))->filter()->map(fn ($p) => substr($p, 0, 1))->take(2)->implode('')) ?: 'GR';
+                            @endphp
+                            <article data-static-review-card class="{{ $stIndex >= 9 ? 'hidden ' : '' }}break-inside-avoid flex flex-col rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_10px_30px_rgba(15,23,42,.05)] transition hover:-translate-y-0.5 hover:shadow-[0_18px_40px_rgba(15,23,42,.09)]">
                                 <div class="flex items-start justify-between gap-3">
                                     <div class="flex min-w-0 items-center gap-3">
-                                        <img src="{{ asset($item['avatar']) }}" alt="{{ $item['reviewer_name'] }}" width="48" height="48" loading="lazy" decoding="async" class="h-12 w-12 shrink-0 rounded-full bg-slate-100 object-cover">
+                                        @if(!empty($item['avatar']))
+                                            <img src="{{ asset($item['avatar']) }}" alt="{{ $item['reviewer_name'] }}" width="48" height="48" loading="lazy" decoding="async" class="h-12 w-12 shrink-0 rounded-full bg-slate-100 object-cover">
+                                        @else
+                                            <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#FD5528]/10 text-sm font-bold text-[#FD5528]">{{ $initials }}</span>
+                                        @endif
                                         <div class="min-w-0">
                                             <h3 class="truncate font-bold text-slate-900">{{ $item['reviewer_name'] }}</h3>
                                             <p class="text-xs text-slate-500">{{ $item['role'] }} • {{ $item['country'] }}</p>
@@ -201,17 +210,67 @@
 
                                 <div class="mt-4 text-lg tracking-widest text-amber-500" aria-label="{{ $item['rating'] }} out of 5 stars">{{ str_repeat('★', $item['rating']) }}</div>
 
-                                <blockquote class="mt-3 flex-1 text-sm leading-7 text-slate-600">
-                                    “{{ $item['comment'] }}”
-                                </blockquote>
+                                @if(filled($item['comment'] ?? null))
+                                    <blockquote class="mt-3 flex-1 text-sm leading-7 text-slate-600">
+                                        “{{ $item['comment'] }}”
+                                    </blockquote>
+                                @else
+                                    <p class="mt-3 flex-1 text-sm italic leading-7 text-slate-500">Rated {{ $item['rating'] }} stars on {{ $item['platform'] }}.</p>
+                                @endif
 
-                                <div class="mt-6 flex items-center justify-between border-t border-slate-100 pt-4 text-xs text-slate-400">
+                                @if(!empty($item['owner_reply']))
+                                    <div class="mt-4 rounded-xl border border-slate-100 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
+                                        <p class="font-bold text-slate-800">Backend Coders India (Owner)</p>
+                                        <p class="mt-0.5">{{ $item['owner_reply'] }}</p>
+                                    </div>
+                                @endif
+
+                                <div class="mt-5 flex items-center justify-between border-t border-slate-100 pt-4 text-xs text-slate-400">
                                     <span>{{ $item['date_label'] }}</span>
                                     <span class="font-semibold text-[#C2410C]">{{ $item['source_label'] }}</span>
                                 </div>
                             </article>
                         @endforeach
                     </div>
+
+                    @if($staticTestimonials->count() > 9)
+                        <div class="mt-9 flex flex-wrap justify-center gap-3">
+                            <button type="button" id="loadMoreStaticReviewsBtn" class="inline-flex items-center rounded-xl border border-slate-300 bg-white px-6 py-3 text-sm font-bold text-slate-700 shadow-sm transition hover:border-[#FD5528] hover:text-[#FD5528]">
+                                Load More Reviews <span class="ml-2" aria-hidden="true">↓</span>
+                            </button>
+                            <button type="button" id="showAllStaticReviewsBtn" class="inline-flex items-center rounded-xl bg-[#FD5528] px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-orange-600">
+                                Show All ({{ $staticTestimonials->count() }})
+                            </button>
+                        </div>
+                        <script>
+                            (function () {
+                                const cards = Array.from(document.querySelectorAll('[data-static-review-card]'));
+                                const loadMoreBtn = document.getElementById('loadMoreStaticReviewsBtn');
+                                const showAllBtn = document.getElementById('showAllStaticReviewsBtn');
+                                const counter = document.getElementById('visibleStaticCount');
+                                let visible = 9;
+
+                                function updateVisibility() {
+                                    cards.forEach((c, idx) => c.classList.toggle('hidden', idx >= visible));
+                                    const shown = Math.min(visible, cards.length);
+                                    if (counter) counter.textContent = shown;
+                                    const done = shown >= cards.length;
+                                    if (loadMoreBtn) loadMoreBtn.classList.toggle('hidden', done);
+                                    if (showAllBtn) showAllBtn.classList.toggle('hidden', done);
+                                }
+
+                                loadMoreBtn?.addEventListener('click', () => {
+                                    visible += 9;
+                                    updateVisibility();
+                                });
+
+                                showAllBtn?.addEventListener('click', () => {
+                                    visible = cards.length;
+                                    updateVisibility();
+                                });
+                            })();
+                        </script>
+                    @endif
                 </div>
             @endif
         </div>
