@@ -9,6 +9,7 @@ use App\Models\Category;
 use App\Models\Contact;
 use App\Models\Project;
 use App\Models\Service;
+use App\Models\SiteVisit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -294,8 +295,19 @@ class DashboardController extends Controller
 
     public function showContact(Contact $contact)
     {
+        $recentVisits = $contact->visitor_id && $contact->consent_status === 'accepted'
+            ? SiteVisit::query()
+                ->where('visitor_id', $contact->visitor_id)
+                ->orderByDesc('created_at')
+                ->limit(50)
+                ->get()
+                ->sortBy('created_at')
+                ->values()
+            : collect();
+
         return view('inquiry.contact-show', [
             'contact' => $contact,
+            'recentVisits' => $recentVisits,
             'googleReviewUrl' => config('services.google_business.review_url', 'https://g.page/r/CV9oD5gxne7gEBM/review'),
         ]);
     }
@@ -336,6 +348,10 @@ class DashboardController extends Controller
         return view('inquiry.reviews', [
             'contacts' => $query->paginate(15)->withQueryString(),
             'reviewStats' => $this->getReviewStats(),
+            'googleReviewStatus' => app(\App\Services\GoogleBusinessReviewsService::class)->connectionStatus(),
+            'syncedGoogleReviews' => \App\Models\GoogleReview::tablesReady()
+                ? \App\Models\GoogleReview::query()->orderByDesc('review_created_at')->limit(12)->get()
+                : collect(),
             'googleReviewUrl' => config('services.google_business.review_url', 'https://g.page/r/CV9oD5gxne7gEBM/review'),
             'statusFilter' => $status,
             'search' => $search,
