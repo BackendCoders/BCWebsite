@@ -2,8 +2,10 @@
 
 @section('content')
 <main class="bg-white text-slate-900">
-    <section class="relative isolate overflow-hidden bg-[#101010] px-5 py-20 text-white sm:px-8 sm:py-28">
-        <div class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,rgba(253,85,40,.25),transparent_56%)]"></div>
+    <section class="relative isolate overflow-hidden bg-[#050507] px-5 py-20 text-white sm:px-8 sm:py-28">
+        <div class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,rgba(253,85,40,.22),transparent_56%)]"></div>
+        <div class="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.06]"></div>
+        <div class="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[760px] w-[760px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#FD5528]/10"></div>
         <div class="mx-auto max-w-6xl text-center">
             <div class="mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm text-white/80">
                 <img src="{{ asset('assets/icons/google.png') }}" alt="Google" width="20" height="20" class="h-5 w-5 object-contain">
@@ -84,9 +86,9 @@
             @if(! $displayEnabled)
                 <div class="rounded-2xl border border-slate-200 bg-slate-50 px-6 py-16 text-center"><h3 class="text-lg font-bold">Reviews are temporarily unavailable</h3><p class="mt-1 text-sm text-slate-500">Please check back later.</p></div>
             @elseif($reviews->count())
-                <div class="grid gap-5 md:grid-cols-2 lg:grid-cols-3" id="allReviewsGrid">
+                <div class="columns-1 gap-5 space-y-5 md:columns-2 lg:columns-3" id="allReviewsGrid">
                     @foreach($reviews as $revIndex => $review)
-                        <article data-review-card class="{{ $revIndex >= 9 ? 'hidden ' : '' }}flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_12px_35px_rgba(15,23,42,.06)] transition hover:-translate-y-1 hover:shadow-[0_18px_45px_rgba(15,23,42,.1)]">
+                        <article data-review-card class="{{ $revIndex >= 9 ? 'hidden ' : '' }}break-inside-avoid flex flex-col rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_10px_30px_rgba(15,23,42,.05)] transition hover:-translate-y-0.5 hover:shadow-[0_18px_40px_rgba(15,23,42,.09)]">
                             @if($review->featured)<span class="mb-3 self-start rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-[#FD5528]">Featured review</span>@endif
                             <div class="flex items-start justify-between gap-3">
                                 <div class="flex min-w-0 items-center gap-3">

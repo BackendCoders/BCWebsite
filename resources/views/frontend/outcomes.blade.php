@@ -25,8 +25,10 @@
 
 <main class="overflow-x-hidden bg-white text-slate-900">
     {{-- 1. HERO SECTION – PREMIUM DARK DESIGN --}}
-    <section class="relative isolate overflow-hidden bg-[#070709] px-4 py-16 text-white sm:px-6 sm:py-24 lg:px-8">
-        <div class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,rgba(253,85,40,0.24),transparent_55%),radial-gradient(circle_at_bottom_right,rgba(56,189,248,0.12),transparent_45%)]"></div>
+    <section class="relative isolate overflow-hidden bg-[#050507] px-4 py-16 text-white sm:px-6 sm:py-24 lg:px-8">
+        <div class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,rgba(253,85,40,0.22),transparent_55%),radial-gradient(circle_at_bottom_right,rgba(56,189,248,0.10),transparent_45%)]"></div>
+        <div class="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[540px] w-[540px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.06]"></div>
+        <div class="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[780px] w-[780px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#FD5528]/10"></div>
 
         <div class="mx-auto max-w-6xl text-center">
             <div class="inline-flex flex-wrap items-center justify-center gap-3 rounded-full border border-white/15 bg-white/[0.05] px-4 py-2 text-xs font-semibold text-white/85 backdrop-blur-md">
@@ -111,7 +113,7 @@
     </section>
 
     {{-- 3. CLIENT OUTCOMES / PROJECT SHOWCASE SECTION --}}
-    <section id="outcomes-projects" class="bg-slate-50 px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+    <section id="outcomes-projects" class="bg-[radial-gradient(ellipse_at_top,rgba(253,85,40,0.08),transparent_55%),linear-gradient(to_bottom,#ffffff,#f8fafc)] px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
         <div class="mx-auto max-w-6xl">
             <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
                 <div>

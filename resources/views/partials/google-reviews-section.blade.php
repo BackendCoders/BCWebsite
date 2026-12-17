@@ -55,9 +55,9 @@
         </div>
 
         @if($grReviews->count())
-            <div class="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3" id="googleReviewsGrid">
+            <div class="mt-8 columns-1 gap-5 space-y-5 md:columns-2 lg:columns-3" id="googleReviewsGrid">
                 @foreach($grReviews as $grIndex => $review)
-                    <article data-google-review-card class="{{ $grIndex >= 6 ? 'hidden ' : '' }}flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_12px_35px_rgba(15,23,42,.05)] transition hover:-translate-y-0.5 hover:shadow-[0_18px_45px_rgba(15,23,42,.09)]">
+                    <article data-google-review-card class="{{ $grIndex >= 6 ? 'hidden ' : '' }}break-inside-avoid flex flex-col rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_10px_30px_rgba(15,23,42,.05)] transition hover:-translate-y-0.5 hover:shadow-[0_18px_40px_rgba(15,23,42,.09)]">
                         <div class="flex items-center gap-3">
                             @if($review->reviewer_profile_photo_url)
                                 <img src="{{ $review->reviewer_profile_photo_url }}" alt="" width="44" height="44" loading="lazy" referrerpolicy="no-referrer" class="h-11 w-11 shrink-0 rounded-full bg-slate-100 object-cover">
