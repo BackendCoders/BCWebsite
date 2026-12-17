@@ -20,6 +20,9 @@ use App\Http\Controllers\MenuItemController;
 use App\Http\Controllers\BotmanController;
 use App\Http\Controllers\OfficeImageController;
 use App\Http\Controllers\AuthorController;
+use App\Http\Controllers\PublicReviewController;
+use App\Http\Controllers\GoogleReviewAdminController;
+use App\Http\Controllers\OutcomesController;
 
 
 use App\Models\Page;
@@ -51,6 +54,7 @@ Route::get('/sitemap.xml', function () {
         '/about' => ['view' => 'frontend/about.blade.php', 'slug' => 'about'],
         '/service' => ['view' => 'frontend/service.blade.php', 'slug' => 'service'],
         '/project' => ['view' => 'frontend/project.blade.php', 'slug' => 'project'],
+        '/review' => ['view' => 'frontend/review.blade.php', 'slug' => 'review'],
         '/demo' => ['view' => 'frontend/demo.blade.php', 'slug' => 'demo'],
         '/team' => ['view' => 'frontend/team.blade.php', 'slug' => 'team'],
         '/owner' => ['view' => 'frontend/owner.blade.php', 'slug' => 'owner'],
@@ -296,6 +300,8 @@ Route::get('/services', function () {
 })->name('services.index');
 
 Route::get('/contact', [HomeController::class, 'contact'])->name('frontend.contact');
+Route::get('/review', [PublicReviewController::class, 'index'])->name('frontend.review');
+Route::get('/outcomes', OutcomesController::class)->name('frontend.outcomes');
 Route::get('/process', [HomeController::class, 'process'])->name('frontend.process');
 Route::get('/packages', [HomeController::class, 'packages'])->name('frontend.packages');
 Route::get('/career', [HomeController::class, 'career'])->name('frontend.career');
@@ -318,7 +324,7 @@ Route::get('/blog/category/{slug}', [HomeController::class, 'blogCategory'])->na
 Route::get('/blog/how-to-choose-a-website-development-company-in-kanpur', fn () => redirect()->route('frontend.blog-detail', ['slug' => 'how-to-choose-a-website-development-company'], 301));
 Route::get('/blog/7-best-website-development-companies-in-kanpur-2026-comparison', fn () => redirect()->route('frontend.blog-detail', ['slug' => 'how-to-choose-a-website-development-company'], 301));
 Route::get('/blog/small-business-india', fn () => redirect()->route('frontend.blog-detail', ['slug' => 'how-seo-services-in-kanpur-help-businesses-grow-online'], 301));
-Route::get('/blog/how-to-choose-a-software-development-companyin-india', function (\Illuminate\Http\Request $request) {
+Route::get('/blog/how-to-choose-a-software-development-company-in-india', function (\Illuminate\Http\Request $request) {
     return redirect()->route(
         'frontend.blog-detail',
         array_merge(['slug' => 'how-to-choose-a-software-development-company-in-india'], $request->query()),
@@ -575,6 +581,7 @@ Route::get('/{filename}', function (string $filename) {
 Route::get('/captcha/refresh', [ContactController::class, 'refreshCaptcha'])->name('captcha.refresh');
 Route::post('/contact', [ContactController::class, 'send'])->name('contact.send');
 Route::post('/career/apply', [CareerApplicationController::class, 'store'])->name('career.apply');
+Route::redirect('/admin/login', '/login')->name('admin.login');
 // Route::post('/inquiry/leads', [CareerApplicationController::class, 'store'])->name('contact.send');
 
 
@@ -630,6 +637,12 @@ Route::middleware(['auth'])->group(function () {
 });
 
 Route::middleware(['auth', 'admin.role'])->group(function () {
+    Route::get('/admin/google-reviews/connect', [GoogleReviewAdminController::class, 'connect'])->name('google-reviews.connect');
+    Route::get('/admin/google-reviews/callback', [GoogleReviewAdminController::class, 'callback'])->name('google-reviews.callback');
+    Route::post('/admin/google-reviews/sync', [GoogleReviewAdminController::class, 'sync'])->middleware('throttle:2,1')->name('google-reviews.sync');
+    Route::patch('/admin/google-reviews/display', [GoogleReviewAdminController::class, 'updateDisplay'])->name('google-reviews.display');
+    Route::patch('/admin/google-reviews/{review}/featured', [GoogleReviewAdminController::class, 'updateFeatured'])->name('google-reviews.featured');
+
     Route::get('/sections', [SectionController::class, 'index'])->name('sections.index');
 
     Route::post('/pages/{page}/sections', [SectionController::class, 'store'])->name('pages.sections.store');
