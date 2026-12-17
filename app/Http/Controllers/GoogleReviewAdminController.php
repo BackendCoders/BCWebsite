@@ -65,7 +65,7 @@ class GoogleReviewAdminController extends Controller
         }
     }
 
-    public function updateDisplay(Request $request)
+    public function updateDisplay(Request $request, GoogleBusinessReviewsService $reviews)
     {
         if (! GoogleReview::tablesReady()) {
             return back()->with('error', 'Google Reviews database tables are not migrated yet. Run php artisan migrate first.');
@@ -73,14 +73,16 @@ class GoogleReviewAdminController extends Controller
 
         $validated = $request->validate(['display_enabled' => ['required', 'boolean']]);
         GoogleReviewIntegration::firstOrCreate([])->update(['display_enabled' => (bool) $validated['display_enabled']]);
+        $reviews->clearCache();
 
         return back()->with('success', 'Public Google review display setting updated.');
     }
 
-    public function updateFeatured(Request $request, GoogleReview $review)
+    public function updateFeatured(Request $request, GoogleReview $review, GoogleBusinessReviewsService $reviews)
     {
         $validated = $request->validate(['featured' => ['required', 'boolean']]);
         $review->update(['featured' => (bool) $validated['featured']]);
+        $reviews->clearCache();
 
         return back()->with('success', 'Featured review setting updated. The original review content was not changed.');
     }

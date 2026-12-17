@@ -26,13 +26,13 @@ class HomeController extends Controller
     if (! $page) {
         $page = new Page();
         $page->title = 'Live Project Demos & Sandbox Portfolio';
-        $page->meta_title = 'Live Project Demos & Software Solutions Showcase | Backend Coders India';
+        $page->meta_title = 'Live Software Project Demos | Backend Coders India';
         $page->meta_description = 'Explore interactive live project demos and software solutions built by Backend Coders India, including e-commerce, EPOS systems, medical apps, and web applications.';
         $page->is_index = 1;
         $page->canonical_url = url()->current();
     } else {
-        if (! $page->meta_title || str_contains($page->meta_title, 'Kanpur for Growth') || $page->meta_title === 'Home') {
-            $page->meta_title = 'Live Project Demos & Software Solutions Showcase | Backend Coders India';
+        if (! $page->meta_title || str_contains($page->meta_title, 'Kanpur for Growth') || $page->meta_title === 'Home' || Str::length($page->meta_title) > 60) {
+            $page->meta_title = 'Live Software Project Demos | Backend Coders India';
         }
         if (! $page->meta_description || str_contains($page->meta_description, 'trusted web development company in Kanpur, India delivering custom software')) {
             $page->meta_description = 'Explore interactive live project demos and software solutions built by Backend Coders India, including e-commerce, EPOS systems, medical apps, and web applications.';
@@ -63,8 +63,9 @@ class HomeController extends Controller
             ->get();
 
         $homepageBlogs = $latestBlogs->keyBy('slug');
+        $googleReviewsData = app(\App\Services\GoogleBusinessReviewsService::class)->cachedHomepageData(6);
 
-        return view('frontend.index', compact('page', 'latestBlogs', 'homepageBlogs'));
+        return view('frontend.index', compact('page', 'latestBlogs', 'homepageBlogs', 'googleReviewsData'));
 }
     
     
@@ -207,7 +208,7 @@ class HomeController extends Controller
 
         $page ??= new Page();
         $page->title = 'Web Development & Digital Growth Packages';
-        $page->meta_title = 'Web Development & SEO Packages in Kanpur | Backend Coders India';
+        $page->meta_title = 'Web & SEO Packages in Kanpur | Backend Coders India';
         $page->meta_description = 'Transparent pricing packages for website development, SEO, digital marketing, and custom software engineering from Backend Coders India.';
         $page->canonical_url = url('/packages');
         $page->is_index = 1;
@@ -486,15 +487,15 @@ class HomeController extends Controller
                     $page = new Page();
                     $page->slug = 'seo';
                     $page->title = 'SEO Company in Kanpur – <span class="text-[#FD5528]">SEO Services</span> That Generate Leads';
-                    $page->meta_title = 'SEO Company in Kanpur | SEO Services in Kanpur – Backend Coders India';
+                    $page->meta_title = 'SEO Company in Kanpur | SEO Services That Bring Leads';
                     $page->meta_description = 'Trusted SEO company in Kanpur offering technical SEO audits, on-page optimization, local Google Business Profile ranking, and link outreach. Affordable SEO services in Kanpur from ₹7,999/mo.';
-                    $page->canonical_url = 'https://backendcodersindia.com/page/seo-services';
+                    $page->canonical_url = 'https://backendcodersindia.com/seo';
                     $page->is_index = 1;
                 } else {
                     $page->title = 'SEO Company in Kanpur – <span class="text-[#FD5528]">SEO Services</span> That Generate Leads';
-                    $page->meta_title = 'SEO Company in Kanpur | SEO Services in Kanpur – Backend Coders India';
+                    $page->meta_title = 'SEO Company in Kanpur | SEO Services That Bring Leads';
                     $page->meta_description = 'Trusted SEO company in Kanpur offering technical SEO audits, on-page optimization, local Google Business Profile ranking, and link outreach. Affordable SEO services in Kanpur from ₹7,999/mo.';
-                    $page->canonical_url = 'https://backendcodersindia.com/page/seo-services';
+                    $page->canonical_url = 'https://backendcodersindia.com/seo';
                 }
 
                 if (! $page->is_index && ! auth()->check()) {
@@ -514,13 +515,15 @@ class HomeController extends Controller
                     $page = new Page();
                     $page->slug = 'digital-marketing-agency-kanpur';
                     $page->title = 'Digital Marketing Agency in Kanpur That Tracks Leads, Not Likes';
-                    $page->meta_title = 'Digital Marketing Agency in Kanpur | SEO, Ads & Social – Backend Coders India';
+                    $page->meta_title = 'Digital Marketing Agency in Kanpur | SEO, Ads & Social';
                     $page->meta_description = 'Kanpur digital marketing agency for SEO, Google Ads, Meta Ads and social media. Transparent monthly plans from ₹7,999. Free 30-min audit. Call today.';
                     $page->canonical_url = 'https://backendcodersindia.com/digital-marketing-agency-kanpur';
                     $page->is_index = 1;
                 } else {
                     $page->title = $page->title ?: 'Digital Marketing Agency in Kanpur That Tracks Leads, Not Likes';
-                    $page->meta_title = $page->meta_title ?: 'Digital Marketing Agency in Kanpur | SEO, Ads & Social – Backend Coders India';
+                    if (! $page->meta_title || Str::length($page->meta_title) > 60) {
+                        $page->meta_title = 'Digital Marketing Agency in Kanpur | SEO, Ads & Social';
+                    }
                     $page->meta_description = $page->meta_description ?: 'Kanpur digital marketing agency for SEO, Google Ads, Meta Ads and social media. Transparent monthly plans from ₹7,999. Free 30-min audit. Call today.';
                     $page->canonical_url = $page->canonical_url ?: 'https://backendcodersindia.com/digital-marketing-agency-kanpur';
                 }
@@ -539,7 +542,7 @@ class HomeController extends Controller
                     ->first() ?? new Page();
 
                 $page->title = 'Software Company in Kanpur';
-                $page->meta_title = 'Software Company in Kanpur | Custom Software & Web Applications';
+                $page->meta_title = 'Software Company in Kanpur | Custom Web Applications';
                 $page->meta_description = 'Leading custom software company in Kanpur. Backend Coders India engineers custom web applications, ERP/POS systems, mobile apps, SaaS platforms, and secure APIs.';
                 $page->canonical_url = 'https://backendcodersindia.com/software-company-kanpur';
                 $page->is_index = 1;
@@ -630,7 +633,7 @@ class HomeController extends Controller
             $page->title = 'Social Media Marketing & Management';
         }
 
-        $page->meta_title = 'Social Media Marketing Agency in Kanpur | Backend Coders India';
+        $page->meta_title = 'Social Media Marketing in Kanpur | Backend Coders India';
         $page->meta_description = 'Build your brand, engage your audience, and drive real business inquiries with targeted social media marketing, content creation, and campaign management from Backend Coders India.';
         $page->canonical_url = 'https://backendcodersindia.com/page/social-media-management';
         $page->is_index = 1;
@@ -649,7 +652,7 @@ class HomeController extends Controller
             $page->title = 'Google Ads & PPC Management Services';
         }
 
-        $page->meta_title = 'Google Ads & PPC Management Services in Kanpur | Backend Coders India';
+        $page->meta_title = 'Google Ads Management in Kanpur | Backend Coders India';
         $page->meta_description = 'Drive targeted search leads and maximize return on ad spend with managed Google Ads, display advertising, remarketing, and conversion tracking from Backend Coders India.';
         $page->canonical_url = 'https://backendcodersindia.com/page/ppc-ads-google-ads';
         $page->is_index = 1;
@@ -668,7 +671,7 @@ class HomeController extends Controller
             $page->title = 'Local SEO Services in Kanpur That Improve Online Visibility';
         }
 
-        $page->meta_title = 'Local SEO Services in Kanpur | Improve Google Maps Rankings – Backend Coders India';
+        $page->meta_title = 'Local SEO Services in Kanpur | Backend Coders India';
         $page->meta_description = 'Improve your local search presence, Google Maps rankings, local citations, and customer reviews across Kanpur and target service areas.';
         $page->canonical_url = 'https://backendcodersindia.com/page/local-seo';
         $page->is_index = 1;
@@ -684,12 +687,16 @@ class HomeController extends Controller
         if (! $page) {
             $page = new Page();
             $page->slug = 'meta-ads';
-            $page->title = 'Meta Ads (Facebook & Instagram)';
-            $page->meta_title = 'Meta Ads Services in Kanpur | Facebook & Instagram Ads | Backend Coders India';
+            $page->title = 'Meta Ads Management in Kanpur That Helps You Generate Leads';
+            if (! $page->meta_title || Str::length($page->meta_title) > 60) {
+                $page->meta_title = 'Meta Ads Management in Kanpur | Backend Coders India';
+            }
             $page->meta_description = 'Boost your business with powerful Meta Ads campaigns across Facebook and Instagram. Targeted ad strategies that generate quality leads and maximize return on ad spend.';
             $page->canonical_url = 'https://backendcodersindia.com/page/meta-ads';
             $page->is_index = 1;
         }
+
+        $page->meta_title = 'Meta Ads Management in Kanpur | Backend Coders India';
 
         if ($page->sections && $page->sections->isNotEmpty()) {
             $forcePageTitleH1 = true;
@@ -709,11 +716,15 @@ class HomeController extends Controller
             $page = new Page();
             $page->slug = 'content-marketing';
             $page->title = 'Content Marketing Services in Kanpur';
-            $page->meta_title = 'Content Marketing Services in Kanpur | Backend Coders India';
+            if (! $page->meta_title || Str::length($page->meta_title) > 60) {
+                $page->meta_title = 'Content Marketing in Kanpur | Backend Coders India';
+            }
             $page->meta_description = 'Attract, engage, and convert your audience with powerful content marketing strategies. We create high-quality content that builds trust and drives long-term business growth.';
             $page->canonical_url = 'https://backendcodersindia.com/page/content-marketing';
             $page->is_index = 1;
         }
+
+        $page->meta_title = 'Content Marketing in Kanpur | Backend Coders India';
 
         if ($page->sections && $page->sections->isNotEmpty()) {
             $forcePageTitleH1 = true;
@@ -727,13 +738,13 @@ class HomeController extends Controller
     $servicePageDefinitions = [
         'website-design-development' => [
             'title' => 'Website Design and Development Company in Kanpur',
-            'meta_title' => 'Website Design and Development Company in Kanpur | Backend Coders India',
+            'meta_title' => 'Website Design and Development in Kanpur | Backend Coders',
             'meta_description' => 'Looking for a website development company in Kanpur? Backend Coders India builds professional, responsive and SEO-friendly business websites tailored to your requirements.',
             'h1' => 'Website Design and Development Company in Kanpur',
         ],
         'mobile-app-development' => [
             'title' => 'Mobile App Development Company in Kanpur | Android & iOS – Backend Coders India',
-            'meta_title' => 'Mobile App Development Company in Kanpur | Android & iOS – Backend Coders India',
+            'meta_title' => 'Mobile App Development in Kanpur | Backend Coders India',
             'meta_description' => 'Build high-performance native iOS, Android, and cross-platform mobile apps with Backend Coders India. Scalable architecture and custom UI/UX.',
             'h1' => 'Mobile App Development Company in Kanpur',
         ],
@@ -745,31 +756,31 @@ class HomeController extends Controller
         ],
         'custom-web-applications' => [
             'title' => 'Custom Web Application Development Company in Kanpur',
-            'meta_title' => 'Custom Web Application Development Company in Kanpur | Backend Coders India',
+            'meta_title' => 'Custom Web App Development in Kanpur | Backend Coders',
             'meta_description' => 'Scalable, secure custom web applications built with Laravel, modern JavaScript, and enterprise-grade architecture for modern business growth in Kanpur.',
             'h1' => 'Custom Web Application Development Company in Kanpur',
         ],
         'saas-development' => [
             'title' => 'SaaS Product Development & Engineering Services',
-            'meta_title' => 'SaaS Product Development & Engineering Services | Backend Coders India',
+            'meta_title' => 'SaaS Product Development Services | Backend Coders India',
             'meta_description' => 'End-to-end SaaS product development and engineering services, multi-tenant cloud architecture, subscription billing, and API integrations by Backend Coders India.',
             'h1' => 'SaaS Product Development & Engineering Services',
         ],
         'ecommerce-development' => [
             'title' => 'Ecommerce Website Development in Kanpur',
-            'meta_title' => 'Ecommerce Website Development in Kanpur | Backend Coders India',
+            'meta_title' => 'Ecommerce Development in Kanpur | Backend Coders India',
             'meta_description' => 'High-conversion online stores, custom carts, payment gateways, and scalable ecommerce software engineered in Kanpur by Backend Coders India.',
             'h1' => 'Ecommerce Website Development in Kanpur',
         ],
         'api-development' => [
             'title' => 'API Development & Integration Services in Kanpur',
-            'meta_title' => 'API Development & Integration Services in Kanpur | Backend Coders India',
+            'meta_title' => 'API Development Services in Kanpur | Backend Coders India',
             'meta_description' => 'Secure, well-documented RESTful APIs, third-party webhook integrations, and high-performance microservices architecture by Backend Coders India in Kanpur.',
             'h1' => 'API Development & Integration Services in Kanpur',
         ],
         'startup-mvp-development' => [
             'title' => 'Startup MVP Development Company in Kanpur',
-            'meta_title' => 'Startup MVP Development Company in Kanpur | Backend Coders India',
+            'meta_title' => 'Startup MVP Development in Kanpur | Backend Coders India',
             'meta_description' => 'Turn startup ideas into validated, market-ready MVPs with rapid engineering cycles, lean architecture, and scalable foundations by Backend Coders India in Kanpur.',
             'h1' => 'MVP Development Company in Kanpur',
         ],
@@ -800,7 +811,7 @@ class HomeController extends Controller
     if ($page->slug === 'seo-services') {
         $page->meta_title = 'Live Software Demos & Projects | Backend Coders India';
         $page->meta_description = 'Try live demos of software built by Backend Coders India, including ecommerce stores, EPOS systems, medical apps and business web apps. ';
-        $page->canonical_url = url(' /page/seo-services');
+        $page->canonical_url = url('/seo');
 
         return view('frontend.seo', compact('page'));
     }
@@ -888,7 +899,7 @@ class HomeController extends Controller
                                 'image' => 'assets/images/marley.jpeg',
                                 'is_featured' => true,
                                 'completed_at' => '2025-11-20',
-                                'meta_title' => 'Marley Moves Case Study | Logistics & Transport Platform | Backend Coders India',
+                                'meta_title' => 'Marley Moves Case Study | Logistics Booking Platform',
                                 'meta_description' => 'Explore how Backend Coders India built a custom logistics booking platform and fleet quotation workflow for Marley Moves with Laravel and Alpine.js.',
                                 'meta_keywords' => 'logistics software development, transport platform, custom web application, Laravel fleet management',
                                 'faqs' => [
@@ -908,7 +919,7 @@ class HomeController extends Controller
                                 'image' => 'assets/images/pulse-event.jpeg',
                                 'is_featured' => true,
                                 'completed_at' => '2026-01-28',
-                                'meta_title' => 'Pulse Events Case Study | Event Ticketing Platform | Backend Coders India',
+                                'meta_title' => 'Pulse Events Case Study | Event Ticketing Platform',
                                 'meta_description' => 'Discover how Backend Coders India built an online ticketing and attendee registration portal for Pulse Events using Laravel, TailwindCSS, and Stripe.',
                                 'meta_keywords' => 'event ticketing software, event registration portal, custom web development, Laravel event system',
                                 'faqs' => [
@@ -1311,7 +1322,7 @@ class HomeController extends Controller
                 'category' => 'Support & SEO',
                 'q' => 'How much do your SEO services cost per month?',
                 'a' => "SEO plans start from ₹7,999 a month. We start with a free audit of your website and Google Business Profile, then recommend the plan that fits your goals and budget. See our SEO services for details.",
-                'a_html' => 'SEO plans start from ₹7,999 a month. We start with a free audit of your website and Google Business Profile, then recommend the plan that fits your goals and budget. See our <a href="https://backendcodersindia.com/page/seo-services" class="font-semibold text-[#FD5528] hover:underline">SEO services</a> for details.',
+                'a_html' => 'SEO plans start from ₹7,999 a month. We start with a free audit of your website and Google Business Profile, then recommend the plan that fits your goals and budget. See our <a href="https://backendcodersindia.com/seo" class="font-semibold text-[#FD5528] hover:underline">SEO services</a> for details.',
             ],
             4 => [
                 'id' => 4,

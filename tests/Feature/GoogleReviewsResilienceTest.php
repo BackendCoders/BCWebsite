@@ -146,4 +146,41 @@ class GoogleReviewsResilienceTest extends TestCase
         $this->assertDatabaseHas('google_reviews', ['google_review_id' => 'g-1', 'rating' => 5]);
         $this->assertDatabaseHas('google_reviews', ['google_review_id' => 'g-2', 'rating' => 4]);
     }
+
+    public function test_homepage_displays_cached_google_reviews_and_respects_display_toggle(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $integration = GoogleReviewIntegration::create([
+            'display_enabled' => true,
+            'average_rating' => 4.8,
+            'review_count' => 19,
+            'last_synced_at' => now(),
+            'last_sync_status' => 'success',
+        ]);
+
+        GoogleReview::create([
+            'google_review_id' => 'home-1',
+            'reviewer_name' => 'Rohan Verma',
+            'rating' => 5,
+            'comment' => 'Delivered our custom software ahead of schedule.',
+            'review_created_at' => now(),
+        ]);
+
+        $home = $this->get('/');
+        $home->assertStatus(200);
+        $home->assertSee('id="google-reviews"', false);
+        $home->assertSee('4.8', false);
+        $home->assertSee('Based on 19 Google reviews', false);
+        $home->assertSee('Rohan Verma', false);
+        $home->assertSee('View All Google Reviews', false);
+        $home->assertSee('Write a Google Review', false);
+        $home->assertDontSee('"@type": "AggregateRating"', false);
+
+        // Admin disables display -> cache clears and homepage hides section
+        $this->actingAs($admin)->patch(route('google-reviews.display'), ['display_enabled' => '0'])
+            ->assertRedirect();
+
+        $this->get('/')->assertStatus(200)->assertDontSee('id="google-reviews"', false);
+    }
 }

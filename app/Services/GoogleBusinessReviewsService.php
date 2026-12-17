@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\GoogleReview;
 use App\Models\GoogleReviewIntegration;
 use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -16,6 +17,57 @@ class GoogleBusinessReviewsService
 {
     private const SCOPE = 'https://www.googleapis.com/auth/business.manage';
     private const API_BASE = 'https://businessprofilereviews.googleapis.com/v1alpha';
+    private const HOMEPAGE_CACHE_KEY = 'google_business_reviews.homepage';
+
+    public function cachedHomepageData(int $limit = 6): array
+    {
+        $fallback = [
+            'display_enabled' => true,
+            'integration' => null,
+            'reviews' => collect(),
+            'review_url' => config('services.google_business.review_url'),
+            'reviews_url' => config('services.google_business.reviews_url') ?: config('services.google_business.maps_cid_url'),
+        ];
+
+        if (! GoogleReview::tablesReady()) {
+            return $fallback;
+        }
+
+        try {
+            return Cache::remember(self::HOMEPAGE_CACHE_KEY.'.'.$limit, now()->addMinutes(30), function () use ($limit) {
+                $integration = GoogleReviewIntegration::query()->first();
+                $displayEnabled = $integration?->display_enabled ?? true;
+                $reviews = $displayEnabled
+                    ? GoogleReview::query()
+                        ->orderByDesc('featured')
+                        ->orderByDesc('review_created_at')
+                        ->orderByDesc('id')
+                        ->limit($limit)
+                        ->get()
+                    : collect();
+
+                return [
+                    'display_enabled' => $displayEnabled,
+                    'integration' => $integration,
+                    'reviews' => $reviews,
+                    'review_url' => config('services.google_business.review_url'),
+                    'reviews_url' => config('services.google_business.reviews_url') ?: config('services.google_business.maps_cid_url'),
+                ];
+            });
+        } catch (Throwable $exception) {
+            Log::warning('Unable to load cached Google Business reviews for homepage.', [
+                'exception' => $exception->getMessage(),
+            ]);
+
+            return $fallback;
+        }
+    }
+
+    public function clearCache(): void
+    {
+        Cache::forget(self::HOMEPAGE_CACHE_KEY.'.6');
+        Cache::forget(self::HOMEPAGE_CACHE_KEY.'.9');
+    }
 
     public function isConfigured(): bool
     {
@@ -163,6 +215,8 @@ class GoogleBusinessReviewsService
                     'review_count' => (int) $summary['reviewCount'],
                 ])->save();
             });
+
+            $this->clearCache();
 
             Log::info('Google Business Profile reviews synchronized.', [
                 'location_id' => config('services.google_business.location_id'),

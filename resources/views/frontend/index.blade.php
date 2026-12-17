@@ -1955,6 +1955,8 @@ Understand goals, audience, scope, and technical needs.
     </div>
 </section>
 
+@include('partials.google-reviews-section')
+
 <!-- WHY KANPUR BUSINESSES CHOOSE US -->
 <section id="why-kanpur-businesses"
   class="relative overflow-hidden bg-white px-4 py-10 sm:px-3 sm:py-6 md:py-10 lg:px-8 lg:py-12">
