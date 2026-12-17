@@ -23,12 +23,13 @@ class GoogleReviewsResilienceTest extends TestCase
         Schema::dropIfExists('google_review_integrations');
 
         $this->get('/')->assertStatus(200);
-        $this->get('/review')
+        $this->get('/reviews')
             ->assertStatus(200)
             ->assertSee('Google reviews will appear here', false);
+        $this->get('/review')->assertStatus(301);
 
         $this->actingAs($admin)->get('/dashboard')->assertStatus(200);
-        $this->actingAs($admin)->get('/reviews')->assertStatus(200);
+        $this->actingAs($admin)->get(route('reviews.index'))->assertStatus(200);
     }
 
     public function test_cached_reviews_handle_null_fields_and_lengthy_comments_on_public_review_page(): void
@@ -60,7 +61,7 @@ class GoogleReviewsResilienceTest extends TestCase
             'featured' => true,
         ]);
 
-        $response = $this->get('/review');
+        $response = $this->get('/reviews');
         $response->assertStatus(200);
         $response->assertSee('Anonymous Google reviewer', false);
         $response->assertSee('This reviewer left a star rating without written comments.', false);
@@ -100,7 +101,7 @@ class GoogleReviewsResilienceTest extends TestCase
         $response->assertSessionHas('error');
 
         $this->assertDatabaseHas('google_reviews', ['google_review_id' => 'cached-1']);
-        $this->get('/review')->assertStatus(200)->assertSee('Existing Client', false);
+        $this->get('/reviews')->assertStatus(200)->assertSee('Existing Client', false);
     }
 
     public function test_sync_upserts_reviews_with_numeric_and_enum_star_ratings(): void
@@ -204,7 +205,7 @@ class GoogleReviewsResilienceTest extends TestCase
             ]);
         }
 
-        $response = $this->get('/review?sort=newest');
+        $response = $this->get('/reviews?sort=newest');
         $response->assertStatus(200);
         $response->assertSee('Reviewer 1', false);
         $response->assertSee('Reviewer 12', false);

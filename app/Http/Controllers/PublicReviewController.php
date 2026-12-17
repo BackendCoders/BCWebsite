@@ -14,7 +14,7 @@ class PublicReviewController extends Controller
     {
         $search = trim((string) $request->query('q', ''));
         $rating = (string) $request->query('rating', 'all');
-        $sort = (string) $request->query('sort', 'featured');
+        $sort = (string) $request->query('sort', 'newest');
         $integration = null;
         $displayEnabled = true;
         $reviews = collect();
@@ -71,7 +71,7 @@ class PublicReviewController extends Controller
             'title' => 'Google Reviews | Backend Coders India',
             'meta_title' => 'Google Reviews | Backend Coders India',
             'meta_description' => 'Read customer reviews fetched from Backend Coders India’s verified Google Business Profile.',
-            'canonical_url' => route('frontend.review'),
+            'canonical_url' => route('frontend.reviews'),
             'is_index' => true,
         ];
 

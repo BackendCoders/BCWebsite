@@ -39,7 +39,7 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-3">
-                <a href="{{ route('frontend.review') }}" class="inline-flex items-center rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-800 transition hover:border-[#FD5528] hover:text-[#FD5528]">
+                <a href="{{ route('frontend.reviews') }}" class="inline-flex items-center rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-800 transition hover:border-[#FD5528] hover:text-[#FD5528]">
                     View All Google Reviews
                 </a>
                 @if(filled($grReviewUrl))

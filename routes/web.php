@@ -300,7 +300,8 @@ Route::get('/services', function () {
 })->name('services.index');
 
 Route::get('/contact', [HomeController::class, 'contact'])->name('frontend.contact');
-Route::get('/review', [PublicReviewController::class, 'index'])->name('frontend.review');
+Route::get('/reviews', [PublicReviewController::class, 'index'])->name('frontend.reviews');
+Route::get('/review', fn (\Illuminate\Http\Request $request) => redirect()->route('frontend.reviews', $request->query(), 301))->name('frontend.review');
 Route::get('/outcomes', OutcomesController::class)->name('frontend.outcomes');
 Route::get('/process', [HomeController::class, 'process'])->name('frontend.process');
 Route::get('/packages', [HomeController::class, 'packages'])->name('frontend.packages');
@@ -623,7 +624,7 @@ Route::middleware(['auth'])->group(function () {
         ->name('leads.destroy');
     Route::get('/contact-leads', [DashboardController::class, 'contacts'])
         ->name('contacts.index');
-    Route::get('/reviews', [DashboardController::class, 'reviews'])
+    Route::get('/admin/reviews', [DashboardController::class, 'reviews'])
         ->name('reviews.index');
     Route::get('/contact-leads/{contact}', [DashboardController::class, 'showContact'])
         ->name('contacts.show');

@@ -11,8 +11,8 @@
                 <img src="{{ asset('assets/icons/google.png') }}" alt="Google" width="20" height="20" class="h-5 w-5 object-contain">
                 <span>Customer reviews from Google</span>
             </div>
-            <h1 class="font-[Space_Grotesk] text-4xl font-bold tracking-tight sm:text-6xl">Real feedback. <span class="text-[#FD5528]">From Google.</span></h1>
-            <p class="mx-auto mt-5 max-w-2xl text-base leading-7 text-white/70 sm:text-lg">Reviews are synced from our Google Business Profile and shown as customers submitted them.</p>
+            <h1 class="font-[Space_Grotesk] text-4xl font-bold tracking-tight sm:text-6xl">What Our <span class="text-[#FD5528]">Clients Say</span></h1>
+            <p class="mx-auto mt-5 max-w-2xl text-base leading-7 text-white/70 sm:text-lg">Verified customer reviews synchronized from Backend Coders India’s Google Business Profile and stored in our database.</p>
             <div class="mx-auto mt-10 grid max-w-3xl grid-cols-1 gap-3 rounded-2xl border border-white/10 bg-white/[.06] p-4 sm:grid-cols-3 sm:p-5">
                 <div class="rounded-xl px-3 py-2"><p class="text-3xl font-bold text-white">{{ $integration?->review_count !== null ? number_format($integration->review_count) : '—' }}</p><p class="mt-1 text-xs uppercase tracking-wider text-white/55">Total Google reviews</p></div>
                 <div class="rounded-xl border-white/10 px-3 py-2 sm:border-x">
@@ -28,7 +28,8 @@
             </div>
             <div class="mt-9 flex flex-wrap justify-center gap-3">
                 <a href="#client-reviews" class="inline-flex items-center rounded-lg bg-[#FD5528] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-orange-950/30 transition hover:bg-orange-600">Read customer reviews <span class="ml-2" aria-hidden="true">↓</span></a>
-                @if(filled($reviewUrl))<a href="{{ $reviewUrl }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center rounded-lg border border-white/20 px-6 py-3 text-sm font-bold text-white transition hover:bg-white/10">Review us on Google <span class="ml-2" aria-hidden="true">↗</span></a>@endif
+                @if(filled($reviewUrl))<a href="{{ $reviewUrl }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center rounded-lg border border-white/20 px-6 py-3 text-sm font-bold text-white transition hover:bg-white/10">Write a Google Review <span class="ml-2" aria-hidden="true">↗</span></a>@endif
+                @if(filled($reviewsUrl))<a href="{{ $reviewsUrl }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center rounded-lg border border-white/20 px-6 py-3 text-sm font-bold text-white transition hover:bg-white/10">View All Google Reviews <span class="ml-2" aria-hidden="true">↗</span></a>@endif
             </div>
         </div>
     </section>
@@ -40,7 +41,7 @@
                 @if(filled($reviewsUrl))<a href="{{ $reviewsUrl }}" target="_blank" rel="noopener noreferrer" class="text-sm font-bold text-[#FD5528] hover:text-orange-700">View all reviews on Google ↗</a>@endif
             </div>
 
-            <form method="GET" action="{{ route('frontend.review') }}" class="mb-8 grid gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 md:grid-cols-12 md:items-end">
+            <form method="GET" action="{{ route('frontend.reviews') }}" class="mb-8 grid gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 md:grid-cols-12 md:items-end">
                 <label class="text-xs font-semibold text-slate-600 md:col-span-5">Search reviews
                     <input type="search" name="q" value="{{ $search }}" placeholder="Reviewer or keyword" class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-[#FD5528] focus:ring-[#FD5528]">
                 </label>
@@ -52,13 +53,13 @@
                 </label>
                 <label class="text-xs font-semibold text-slate-600 md:col-span-3">Sort by
                     <select name="sort" class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-[#FD5528] focus:ring-[#FD5528]">
-                        <option value="featured" @selected(($sort ?? 'featured') === 'featured')>Featured first</option>
-                        <option value="newest" @selected(($sort ?? 'featured') === 'newest')>Newest first</option>
-                        <option value="highest" @selected(($sort ?? 'featured') === 'highest')>Highest rated</option>
-                        <option value="lowest" @selected(($sort ?? 'featured') === 'lowest')>Lowest rated</option>
+                        <option value="newest" @selected(($sort ?? 'newest') === 'newest')>Newest first</option>
+                        <option value="featured" @selected(($sort ?? 'newest') === 'featured')>Featured first</option>
+                        <option value="highest" @selected(($sort ?? 'newest') === 'highest')>Highest rated</option>
+                        <option value="lowest" @selected(($sort ?? 'newest') === 'lowest')>Lowest rated</option>
                     </select>
                 </label>
-                <div class="flex gap-2 md:col-span-2"><button class="flex-1 rounded-xl bg-[#FD5528] px-4 py-2.5 text-sm font-bold text-white hover:bg-orange-600">Apply</button><a href="{{ route('frontend.review') }}" class="rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100">Reset</a></div>
+                <div class="flex gap-2 md:col-span-2"><button class="flex-1 rounded-xl bg-[#FD5528] px-4 py-2.5 text-sm font-bold text-white hover:bg-orange-600">Apply</button><a href="{{ route('frontend.reviews') }}" class="rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100">Reset</a></div>
             </form>
 
             @if($displayEnabled && ($storedTotalCount ?? 0) > 0)
@@ -73,7 +74,7 @@
                                     $starCount = $ratingBreakdown[$star] ?? 0;
                                     $pct = $storedTotalCount > 0 ? round(($starCount / $storedTotalCount) * 100) : 0;
                                 @endphp
-                                <a href="{{ route('frontend.review', ['rating' => $star]) }}" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 hover:border-[#FD5528]">
+                                <a href="{{ route('frontend.reviews', ['rating' => $star]) }}" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 hover:border-[#FD5528]">
                                     <span class="font-bold text-slate-800">{{ $star }}★</span>
                                     <span class="text-slate-500">{{ $starCount }} ({{ $pct }}%)</span>
                                 </a>
@@ -158,7 +159,7 @@
                     </script>
                 @endif
             @else
-                <div class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 py-16 text-center"><div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white shadow-sm"><img src="{{ asset('assets/icons/google.png') }}" alt="Google" width="24" height="24" class="h-6 w-6 object-contain"></div><h3 class="mt-4 text-lg font-bold">{{ $integration?->last_sync_status === 'error' ? 'Reviews could not be loaded' : 'Google reviews will appear here' }}</h3><p class="mx-auto mt-1 max-w-xl text-sm text-slate-500">{{ $integration?->last_sync_status === 'error' ? 'The latest synchronization did not complete. Please try again later.' : 'This page displays reviews after the Google Business Profile connection has been configured and synchronized.' }}</p>@if($search !== '' || $rating !== 'all')<a href="{{ route('frontend.review') }}" class="mt-4 inline-flex rounded-lg bg-white px-4 py-2 text-sm font-bold text-[#FD5528] ring-1 ring-slate-200">Clear filters</a>@endif</div>
+                <div class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 py-16 text-center"><div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white shadow-sm"><img src="{{ asset('assets/icons/google.png') }}" alt="Google" width="24" height="24" class="h-6 w-6 object-contain"></div><h3 class="mt-4 text-lg font-bold">{{ $integration?->last_sync_status === 'error' ? 'Reviews could not be loaded' : 'Google reviews will appear here' }}</h3><p class="mx-auto mt-1 max-w-xl text-sm text-slate-500">{{ $integration?->last_sync_status === 'error' ? 'The latest synchronization did not complete. Please try again later.' : 'This page displays reviews after the Google Business Profile connection has been configured and synchronized.' }}</p>@if($search !== '' || $rating !== 'all')<a href="{{ route('frontend.reviews') }}" class="mt-4 inline-flex rounded-lg bg-white px-4 py-2 text-sm font-bold text-[#FD5528] ring-1 ring-slate-200">Clear filters</a>@endif</div>
             @endif
         </div>
     </section>
