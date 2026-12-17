@@ -23,8 +23,8 @@ class GoogleReviewsResilienceTest extends TestCase
         Schema::dropIfExists('google_review_integrations');
 
         $this->get('/')->assertStatus(200);
-        $this->get('/reviews')
-            ->assertStatus(200)
+        $reviewsPage = $this->get('/reviews');
+        $reviewsPage->assertStatus(200)
             ->assertSee('Alisha Sonker', false)
             ->assertSee('JAYA GUPTA', false)
             ->assertSee('Daryl H', false)
@@ -32,6 +32,10 @@ class GoogleReviewsResilienceTest extends TestCase
             ->assertSee('Peter Farrell', false)
             ->assertSee('Veera Linga', false)
             ->assertSee('vishwanath pratap singh Yadav', false);
+
+        // No duplicate Sahil Soni or Kajal Kumari entries on the page
+        $this->assertSame(1, substr_count($reviewsPage->getContent(), '>Sahil Soni</h3>'));
+        $this->assertSame(1, substr_count($reviewsPage->getContent(), '>Kajal Kumari</h3>'));
 
         $this->get('/reviews?platform=Upwork')
             ->assertStatus(200)

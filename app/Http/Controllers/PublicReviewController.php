@@ -68,7 +68,19 @@ class PublicReviewController extends Controller
             }
         }
 
+        $syncedGoogleNames = $reviews
+            ->pluck('reviewer_name')
+            ->filter()
+            ->map(fn ($name) => strtolower(trim((string) $name)))
+            ->unique()
+            ->all();
+
         $staticTestimonials = collect(config('reviews.testimonials', []))
+            ->unique(fn (array $item) => strtolower(trim((string) ($item['platform'] ?? ''))).'|'.strtolower(trim((string) ($item['reviewer_name'] ?? ''))))
+            ->reject(function (array $item) use ($syncedGoogleNames): bool {
+                return strcasecmp((string) ($item['platform'] ?? ''), 'Google') === 0
+                    && in_array(strtolower(trim((string) ($item['reviewer_name'] ?? ''))), $syncedGoogleNames, true);
+            })
             ->filter(function (array $item) use ($search, $rating, $platform): bool {
                 if ($platform !== 'all' && strcasecmp((string) ($item['platform'] ?? ''), $platform) !== 0) {
                     return false;
