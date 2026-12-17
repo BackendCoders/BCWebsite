@@ -13,19 +13,6 @@
             </div>
             <h1 class="font-[Space_Grotesk] text-4xl font-bold tracking-tight sm:text-6xl">What Our <span class="text-[#FD5528]">Clients Say</span></h1>
             <p class="mx-auto mt-5 max-w-2xl text-base leading-7 text-white/70 sm:text-lg">Verified customer reviews synchronized from Backend Coders India’s Google Business Profile and stored in our database.</p>
-            <div class="mx-auto mt-10 grid max-w-3xl grid-cols-1 gap-3 rounded-2xl border border-white/10 bg-white/[.06] p-4 sm:grid-cols-3 sm:p-5">
-                <div class="rounded-xl px-3 py-2"><p class="text-3xl font-bold text-white">{{ $integration?->review_count !== null ? number_format($integration->review_count) : '—' }}</p><p class="mt-1 text-xs uppercase tracking-wider text-white/55">Total Google reviews</p></div>
-                <div class="rounded-xl border-white/10 px-3 py-2 sm:border-x">
-                    @if($integration?->average_rating !== null)
-                        <p class="text-3xl font-bold text-white">{{ number_format((float) $integration->average_rating, 1) }} <span class="text-base font-medium text-white/60">/ 5</span></p>
-                        <p class="mt-1 text-lg tracking-widest text-amber-400" aria-label="Google average rating {{ number_format((float) $integration->average_rating, 1) }} out of 5">{{ str_repeat('★', (int) round((float) $integration->average_rating)) }}{{ str_repeat('☆', 5 - (int) round((float) $integration->average_rating)) }}</p>
-                    @else
-                        <p class="text-3xl font-bold text-white">—</p>
-                    @endif
-                    <p class="mt-1 text-xs uppercase tracking-wider text-white/55">Google's overall rating</p>
-                </div>
-                <div class="rounded-xl px-3 py-2"><p class="text-base font-bold text-white">{{ $integration?->last_synced_at?->diffForHumans() ?? 'Awaiting first sync' }}</p><p class="mt-1 text-xs uppercase tracking-wider text-white/55">Last successful sync</p></div>
-            </div>
             <div class="mt-9 flex flex-wrap justify-center gap-3">
                 <a href="#client-reviews" class="inline-flex items-center rounded-lg bg-[#FD5528] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-orange-950/30 transition hover:bg-orange-600">Read customer reviews <span class="ml-2" aria-hidden="true">↓</span></a>
                 @if(filled($reviewUrl))<a href="{{ $reviewUrl }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center rounded-lg border border-white/20 px-6 py-3 text-sm font-bold text-white transition hover:bg-white/10">Write a Google Review <span class="ml-2" aria-hidden="true">↗</span></a>@endif
