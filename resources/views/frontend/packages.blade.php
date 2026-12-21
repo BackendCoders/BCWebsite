@@ -32,11 +32,39 @@
             '@id' => 'https://backendcodersindia.com/#website',
         ],
     ];
+
+    $packagesOfferCatalog = [
+        '@context' => 'https://schema.org',
+        '@type' => 'OfferCatalog',
+        'name' => 'Backend Coders India Packages & Pricing',
+        'url' => 'https://backendcodersindia.com/packages',
+        'itemListElement' => [
+            ['@type' => 'Offer', 'name' => 'Website Design & Development — Basic Plan (Starter Business)', 'price' => '7999', 'priceCurrency' => 'INR', 'url' => 'https://backendcodersindia.com/packages'],
+            ['@type' => 'Offer', 'name' => 'Website Design & Development — Standard Plan (Growth Business)', 'price' => '15999', 'priceCurrency' => 'INR', 'url' => 'https://backendcodersindia.com/packages'],
+            ['@type' => 'Offer', 'name' => 'Website Design & Development — Customised / Premium Plan (Scale Business)', 'price' => '24999', 'priceCurrency' => 'INR', 'url' => 'https://backendcodersindia.com/packages'],
+            ['@type' => 'Offer', 'name' => 'SEO Services — Basic SEO Plan', 'price' => '7999', 'priceCurrency' => 'INR', 'url' => 'https://backendcodersindia.com/packages'],
+            ['@type' => 'Offer', 'name' => 'SEO Services — Standard SEO Plan', 'price' => '11999', 'priceCurrency' => 'INR', 'url' => 'https://backendcodersindia.com/packages'],
+            ['@type' => 'Offer', 'name' => 'SEO Services — Premium SEO Plan', 'price' => '15999', 'priceCurrency' => 'INR', 'url' => 'https://backendcodersindia.com/packages'],
+            ['@type' => 'Offer', 'name' => 'Social Media Marketing — Starter Plan', 'price' => '8999', 'priceCurrency' => 'INR', 'url' => 'https://backendcodersindia.com/packages'],
+            ['@type' => 'Offer', 'name' => 'Social Media Marketing — Growth Plan', 'price' => '14999', 'priceCurrency' => 'INR', 'url' => 'https://backendcodersindia.com/packages'],
+            ['@type' => 'Offer', 'name' => 'Social Media Marketing — Scale Plan', 'price' => '19999', 'priceCurrency' => 'INR', 'url' => 'https://backendcodersindia.com/packages'],
+            ['@type' => 'Offer', 'name' => 'Google Ads / PPC — Starter Plan', 'price' => '4999', 'priceCurrency' => 'INR', 'url' => 'https://backendcodersindia.com/packages'],
+            ['@type' => 'Offer', 'name' => 'Google Ads / PPC — Growth Plan', 'price' => '7999', 'priceCurrency' => 'INR', 'url' => 'https://backendcodersindia.com/packages'],
+            ['@type' => 'Offer', 'name' => 'Google Ads / PPC — Scale Plan', 'price' => '13999', 'priceCurrency' => 'INR', 'url' => 'https://backendcodersindia.com/packages'],
+            ['@type' => 'Offer', 'name' => 'Mobile App Development — Starter Plan', 'price' => '19999', 'priceCurrency' => 'INR', 'url' => 'https://backendcodersindia.com/packages'],
+            ['@type' => 'Offer', 'name' => 'Mobile App Development — Standard Plan', 'price' => '39999', 'priceCurrency' => 'INR', 'url' => 'https://backendcodersindia.com/packages'],
+            ['@type' => 'Offer', 'name' => 'Mobile App Development — Enterprise Plan', 'price' => '69999', 'priceCurrency' => 'INR', 'url' => 'https://backendcodersindia.com/packages'],
+            ['@type' => 'Offer', 'name' => 'Website Maintenance — Basic Plan', 'price' => '2999', 'priceCurrency' => 'INR', 'url' => 'https://backendcodersindia.com/packages'],
+            ['@type' => 'Offer', 'name' => 'Website Maintenance — Standard Plan', 'price' => '5999', 'priceCurrency' => 'INR', 'url' => 'https://backendcodersindia.com/packages'],
+            ['@type' => 'Offer', 'name' => 'Website Maintenance — Premium Plan', 'price' => '9999', 'priceCurrency' => 'INR', 'url' => 'https://backendcodersindia.com/packages'],
+        ],
+    ];
 @endphp
 
 @push('head')
     <script type="application/ld+json">{!! json_encode($packagesBreadcrumb, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) !!}</script>
     <script type="application/ld+json">{!! json_encode($packagesWebPage, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) !!}</script>
+    <script type="application/ld+json">{!! json_encode($packagesOfferCatalog, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) !!}</script>
 @endpush
 
 @section("content")
@@ -424,7 +452,7 @@
         </h3>
 
         <h2 class="text-4xl font-bold mb-6">
-          ₹ 6,999/- <span class="text-base font-normal text-black">Monthly</span>
+          ₹ 8,999/- <span class="text-base font-normal text-black">Monthly</span>
         </h2>
 
         <ul class="space-y-4 mb-8">
@@ -464,7 +492,7 @@
         </h3>
 
         <h2 class="text-5xl font-bold mb-6">
-          ₹ 11,999/- <span class="text-base font-normal text-white">Monthly</span>
+          ₹ 14,999/- <span class="text-base font-normal text-white">Monthly</span>
         </h2>
 
         <ul class="space-y-4 mb-8 text-left">
@@ -517,7 +545,7 @@
         </h3>
 
         <h2 class="text-4xl font-bold mb-6">
-          ₹ 15,999/- <span class="text-base font-normal text-black">Monthly</span>
+          ₹ 19,999/- <span class="text-base font-normal text-black">Monthly</span>
         </h2>
 
         <ul class="space-y-4 mb-8">

@@ -20,10 +20,27 @@
             ],
         ],
     ];
+    $contactPageSchema = [
+        '@context' => 'https://schema.org',
+        '@type' => 'ContactPage',
+        '@id' => route('frontend.contact') . '#webpage',
+        'url' => route('frontend.contact'),
+        'name' => 'Contact Backend Coders India',
+        'description' => 'Contact Backend Coders India in Kanpur for custom web applications, websites, CRM/ERP software, mobile apps, and SEO services.',
+        'isPartOf' => [
+            '@type' => 'WebSite',
+            '@id' => 'https://backendcodersindia.com/#website',
+        ],
+        'about' => [
+            '@type' => 'Organization',
+            '@id' => 'https://backendcodersindia.com/#organization',
+        ],
+    ];
 @endphp
 
 @push('head')
     <script type="application/ld+json">{!! json_encode($contactBreadcrumb, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) !!}</script>
+    <script type="application/ld+json">{!! json_encode($contactPageSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) !!}</script>
 @endpush
 
 <!-- hero section  -->

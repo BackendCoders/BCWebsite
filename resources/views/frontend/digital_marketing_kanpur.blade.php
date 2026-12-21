@@ -62,16 +62,18 @@
             'itemListElement' => [
                 [
                     '@type' => 'Offer',
+                    'priceCurrency' => 'INR',
                     'itemOffered' => [
                         '@type' => 'Service',
                         'name' => 'Search Engine Optimization (SEO)',
                         'description' => 'Organic search visibility, on-page SEO, technical audits, and local map rankings in Kanpur.',
-                        'url' => 'https://backendcodersindia.com/page/seo-services',
+                        'url' => 'https://backendcodersindia.com/seo',
                         'alt' => 'SEO company in Kanpur',
                     ],
                 ],
                 [
                     '@type' => 'Offer',
+                    'priceCurrency' => 'INR',
                     'itemOffered' => [
                         '@type' => 'Service',
                         'name' => 'Google Ads & PPC Management',
@@ -81,6 +83,7 @@
                 ],
                 [
                     '@type' => 'Offer',
+                    'priceCurrency' => 'INR',
                     'itemOffered' => [
                         '@type' => 'Service',
                         'name' => 'Social Media Marketing (SMM)',
@@ -402,7 +405,7 @@
                     </div>
                     <div class="mt-6 pt-5 border-t border-slate-100">
                         <a href="{{ route('frontend.seo') }}" class="inline-flex items-center text-sm font-semibold text-[#FD5528] hover:underline">
-                            Explore Professional SEO Services in Kanpur &rarr;
+                            SEO services in Kanpur &rarr;
                         </a>
                     </div>
                 </div>

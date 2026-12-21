@@ -47,6 +47,7 @@
             'itemListElement' => [
                 [
                     '@type' => 'Offer',
+                    'priceCurrency' => 'INR',
                     'itemOffered' => [
                         '@type' => 'Service',
                         'name' => 'Custom Web Application Development',
@@ -56,6 +57,7 @@
                 ],
                 [
                     '@type' => 'Offer',
+                    'priceCurrency' => 'INR',
                     'itemOffered' => [
                         '@type' => 'Service',
                         'name' => 'ERP & POS Systems',
@@ -65,6 +67,7 @@
                 ],
                 [
                     '@type' => 'Offer',
+                    'priceCurrency' => 'INR',
                     'itemOffered' => [
                         '@type' => 'Service',
                         'name' => 'Mobile Application Development',
@@ -74,6 +77,7 @@
                 ],
                 [
                     '@type' => 'Offer',
+                    'priceCurrency' => 'INR',
                     'itemOffered' => [
                         '@type' => 'Service',
                         'name' => 'SaaS Platform Engineering',

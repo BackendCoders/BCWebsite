@@ -48,6 +48,7 @@
     $heroImageUrl = $heroImage ? $mediaUrl($heroImage) : asset('assets/images/banner.png');
 
     $pageCanonical = 'https://backendcodersindia.com/' . ltrim(request()->path(), '/');
+    $breadcrumbTitle = trim((string) preg_replace('/\s*\|\s*Backend Coders(?:\s+India)?$/i', '', (string) ($page->title ?: $pageTitle)));
 
     $breadcrumbSchema = [
         '@context' => 'https://schema.org',
@@ -68,7 +69,7 @@
             [
                 '@type' => 'ListItem',
                 'position' => 3,
-                'name' => $pageTitle,
+                'name' => $breadcrumbTitle !== '' ? $breadcrumbTitle : $pageTitle,
                 'item' => $pageCanonical,
             ],
         ],
@@ -1477,6 +1478,41 @@
                                         {{ $faq['a'] }}
                                     </div>
                                 </div>
+                            @endforeach
+                        </div>
+                    </div>
+                </section>
+            @endif
+
+            @if(in_array($page->slug, ['custom-web-applications', 'saas-development'], true))
+                @php
+                    $caseStudyLinks = $page->slug === 'saas-development'
+                        ? [[
+                            'title' => 'SEO Rocket Pro',
+                            'description' => 'An in-house SaaS platform bringing technical audits, prospect qualification, reporting, and CRM workflows into one workspace.',
+                            'url' => route('frontend.project-detail', ['slug' => 'seo-audit-lead-generation-and-agency-workflow-software']),
+                        ]]
+                        : [[
+                            'title' => 'Marley Moves',
+                            'description' => 'A logistics platform for online quote requests, route estimates, and fleet dispatch coordination.',
+                            'url' => route('frontend.project-detail', ['slug' => 'marley-moves-logistics-transport-platform']),
+                        ], [
+                            'title' => 'Pulse Events',
+                            'description' => 'An event registration and ticketing portal with digital passes and organizer check-in tools.',
+                            'url' => route('frontend.project-detail', ['slug' => 'pulse-events-management-ticketing-portal']),
+                        ]];
+                @endphp
+                <section class="border-t border-slate-200 bg-white py-16 sm:py-20" aria-labelledby="service-case-studies-heading">
+                    <div class="mx-auto max-w-7xl px-6">
+                        <p class="text-xs font-semibold uppercase tracking-[0.3em] text-[#FD5528]">Related project work</p>
+                        <h2 id="service-case-studies-heading" class="mt-2 text-3xl font-black text-slate-950">Case studies</h2>
+                        <div class="mt-8 grid gap-5 md:grid-cols-2">
+                            @foreach($caseStudyLinks as $caseStudy)
+                                <article class="rounded-2xl border border-slate-200 bg-slate-50 p-6">
+                                    <h3 class="text-xl font-bold text-slate-900">{{ $caseStudy['title'] }}</h3>
+                                    <p class="mt-2 text-sm leading-6 text-slate-600">{{ $caseStudy['description'] }}</p>
+                                    <a href="{{ $caseStudy['url'] }}" class="mt-4 inline-flex font-semibold text-[#FD5528] hover:underline">Read the case study &rarr;</a>
+                                </article>
                             @endforeach
                         </div>
                     </div>

@@ -6,13 +6,26 @@
     $gtmId = trim((string) config('services.ga4.gtm_id', 'GTM-WLWCJJ7N'));
   @endphp
   @if($gtmId !== '')
-  <!-- Google Tag Manager -->
   <script>
-    (function(w,d,s,l,i){if(w.__bciGtmLoaded)return;w.__bciGtmLoaded=true;w[l]=w[l]||[];w[l].push({'gtm.start':
-    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-    })(window,document,'script','dataLayer',@json($gtmId));
+    (function () {
+      var containerId = @json($gtmId);
+      window.bciLoadGtm = function () {
+        if (window.__bciGtmLoaded || window.bciTrackingConsent !== 'accepted') return;
+        window.__bciGtmLoaded = true;
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+
+        var firstScript = document.getElementsByTagName('script')[0];
+        var gtmScript = document.createElement('script');
+        var dataLayerName = 'dataLayer';
+        var query = dataLayerName !== 'dataLayer' ? '&l=' + dataLayerName : '';
+        gtmScript.async = true;
+        gtmScript.src = 'https://www.googletagmanager.com/gtm.js?id=' + containerId + query;
+        firstScript.parentNode.insertBefore(gtmScript, firstScript);
+      };
+
+      if (window.bciTrackingConsent === 'accepted') window.bciLoadGtm();
+    })();
   </script>
   @endif
 
@@ -96,7 +109,9 @@
                 'logo' => [
                     '@type' => 'ImageObject',
                     '@id' => 'https://backendcodersindia.com/#logo',
-                    'url' => 'https://backendcodersindia.com/assets/images/bci_icon.png',
+                    'url' => 'https://backendcodersindia.com/assets/images/bci-logo-512.png',
+                    'width' => 512,
+                    'height' => 512,
                     'caption' => 'Backend Coders India',
                 ],
                 'image' => 'https://backendcodersindia.com/assets/images/banner.png',
@@ -194,8 +209,6 @@
 <meta name="twitter:title" content="{{ $metaTitle }}">
 <meta name="twitter:description" content="{{ $metaDescription }}">
 <meta name="twitter:image" content="{{ $metaImage }}">
-
-<meta name="csrf-token" content="{{ csrf_token() }}">
 
 @if(($page ?? null)?->is_index === 0)
 <meta name="robots" content="noindex, nofollow">
@@ -570,12 +583,6 @@ h1, h2, h3, h4, h5, h6 {
 
 </head>
 <body>
-  @if(!empty($gtmId))
-  <!-- Google Tag Manager (noscript) -->
-  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id={{ $gtmId }}"
-  height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
-  <!-- End Google Tag Manager (noscript) -->
-  @endif
   
 
 
@@ -674,7 +681,6 @@ document.addEventListener('DOMContentLoaded', function () {
   const botInput = document.getElementById('botInput');
   const botSend = document.getElementById('botSend');
   const botMessages = document.getElementById('botMessages');
-  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
 
   if (contactToggle && contactMenu) {
     contactToggle.addEventListener('click', (e) => {
@@ -713,6 +719,16 @@ document.addEventListener('DOMContentLoaded', function () {
     botInput.value = '';
 
     try {
+      const csrfTokenResponse = await fetch('{{ route('csrf.token') }}', {
+        headers: { 'Accept': 'application/json' },
+        credentials: 'same-origin',
+      });
+
+      if (!csrfTokenResponse.ok) {
+        throw new Error('Unable to obtain a chat session token.');
+      }
+
+      const { token: csrfToken } = await csrfTokenResponse.json();
       const response = await fetch('{{ route('botman.controller-web-chat') }}', {
         method: 'POST',
         headers: {
@@ -1008,25 +1024,6 @@ function initContactFormCaptcha() {
                 `;
             }
 
-            // Synchronize client telemetry metadata
-            const visitorInput = form.querySelector("input[name='visitor_id']");
-            if (visitorInput && (!visitorInput.value || visitorInput.value.trim() === "")) {
-                const match = document.cookie.match(/(?:^|;\s*)bc_visitor_id=([^;]+)/);
-                if (match && match[1]) {
-                    visitorInput.value = decodeURIComponent(match[1]);
-                }
-            }
-
-            const referrerInput = form.querySelector("input[name='referrer']");
-            if (referrerInput && (!referrerInput.value || referrerInput.value.trim() === "")) {
-                referrerInput.value = document.referrer || "";
-            }
-
-            const landingInput = form.querySelector("input[name='landing_page']");
-            if (landingInput && (!landingInput.value || landingInput.value.trim() === "")) {
-                landingInput.value = window.location.href;
-            }
-
             const formData = new FormData(form);
 
             fetch(form.action, {
@@ -1320,6 +1317,94 @@ if (document.readyState === 'loading') {
 @endphp
 
 <script src="{{ $mainJs }}" defer></script>
+
+<aside id="tracking-consent-banner" role="dialog" aria-labelledby="tracking-consent-title" aria-describedby="tracking-consent-description" aria-live="polite" hidden>
+    <div>
+        <h2 id="tracking-consent-title">Your privacy choices</h2>
+        <p id="tracking-consent-description">Optional analytics and first-party visitor tracking help us understand site usage. You can continue using the site without accepting.</p>
+        <div>
+            <button type="button" data-tracking-consent="denied">Decline optional tracking</button>
+            <button type="button" data-tracking-consent="accepted">Accept optional tracking</button>
+        </div>
+    </div>
+</aside>
+<style>
+    #tracking-consent-banner:not([hidden]) {
+        position: fixed;
+        z-index: 9999;
+        inset: auto 1rem 1rem;
+        display: block;
+        max-width: 42rem;
+        margin: 0 auto;
+        padding: 1rem;
+        border: 1px solid #dbe2ea;
+        border-radius: 1rem;
+        background: #fff;
+        color: #0f172a;
+        box-shadow: 0 16px 48px rgba(15, 23, 42, .2);
+        font: 14px/1.5 Inter, Arial, sans-serif;
+    }
+    #tracking-consent-banner h2 { margin: 0; font-size: 1rem; font-weight: 700; }
+    #tracking-consent-banner p { margin: .35rem 0 .85rem; color: #475569; }
+    #tracking-consent-banner div div { display: flex; flex-wrap: wrap; gap: .5rem; }
+    #tracking-consent-banner button {
+        min-height: 2.5rem;
+        padding: .55rem .85rem;
+        border: 1px solid #cbd5e1;
+        border-radius: .65rem;
+        background: #fff;
+        color: #0f172a;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    #tracking-consent-banner button[data-tracking-consent="accepted"] {
+        border-color: #fd5528;
+        background: #fd5528;
+        color: #fff;
+    }
+    @media (max-width: 480px) {
+        #tracking-consent-banner:not([hidden]) { inset: auto .5rem .5rem; padding: .85rem; }
+        #tracking-consent-banner button { flex: 1 1 100%; }
+    }
+</style>
+<script>
+    (function () {
+        var banner = document.getElementById('tracking-consent-banner');
+        if (!banner) return;
+
+        var consentMatch = document.cookie.match(/(?:^|;\s*)bc_tracking_consent=([^;]+)/);
+        var consent = consentMatch ? consentMatch[1] : null;
+        if (consent !== 'accepted' && consent !== 'denied') banner.hidden = false;
+
+        banner.addEventListener('click', function (event) {
+            var button = event.target.closest('[data-tracking-consent]');
+            if (!button) return;
+
+            var value = button.getAttribute('data-tracking-consent');
+            if (value !== 'accepted' && value !== 'denied') return;
+
+            if (typeof window.bciApplyTrackingConsent === 'function') {
+              window.bciApplyTrackingConsent(value === 'accepted');
+            }
+
+            var secure = window.location.protocol === 'https:' ? '; Secure' : '';
+            document.cookie = 'bc_tracking_consent=' + value + '; Max-Age=15552000; Path=/; SameSite=Lax' + secure;
+            banner.hidden = true;
+            if (value === 'accepted' && typeof window.bciLoadGtm === 'function') {
+              window.bciLoadGtm();
+            }
+        });
+
+        document.addEventListener('click', function (event) {
+            var settingsButton = event.target.closest('[data-open-tracking-consent]');
+            if (!settingsButton) return;
+
+            event.preventDefault();
+            banner.hidden = false;
+        });
+    })();
+</script>
 
 </body>
 </html>

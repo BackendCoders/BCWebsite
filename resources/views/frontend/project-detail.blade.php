@@ -5,6 +5,9 @@
     $completedAt = $project->completed_at;
     $liveUrl = $project->live_url;
     $faqItems = $project->faq_items;
+    $serviceUrl = str_contains($project->slug, 'seo-audit-lead-generation')
+        ? route('frontend.page', ['slug' => 'saas-development'])
+        : route('frontend.page', ['slug' => 'custom-web-applications']);
 
     $breadcrumbSchema = [
         '@context' => 'https://schema.org',
@@ -48,7 +51,26 @@
             }, $faqItems),
         ];
     }
+    $creativeWorkSchema = array_filter([
+        '@context' => 'https://schema.org',
+        '@type' => 'CreativeWork',
+        '@id' => url()->current() . '#project',
+        'name' => $project->title,
+        'description' => strip_tags((string) ($project->meta_description ?: \Illuminate\Support\Str::limit((string) $project->description, 160))),
+        'url' => url()->current(),
+        'creator' => [
+            '@type' => 'Organization',
+            '@id' => 'https://backendcodersindia.com/#organization',
+            'name' => 'Backend Coders India',
+        ],
+        'datePublished' => $completedAt ? $completedAt->toDateString() : null,
+        'image' => $project->image ? url(str_starts_with($project->image, 'http') ? $project->image : asset('storage/' . ltrim($project->image, '/'))) : null,
+    ], static fn ($value) => $value !== null && $value !== '');
 @endphp
+
+@push('head')
+    <script type="application/ld+json">{!! json_encode($creativeWorkSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) !!}</script>
+@endpush
 
 <main class="overflow-hidden bg-slate-50 text-slate-900 antialiased selection:bg-[#FD5528]/20 selection:text-slate-900">
     <script type="application/ld+json">{!! json_encode($breadcrumbSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
@@ -100,6 +122,10 @@
                         Discuss Your Requirements
                     </a>
 
+                    <a href="{{ $serviceUrl }}" class="inline-flex items-center rounded-xl border border-slate-700 bg-slate-900/40 px-6 py-3 text-sm font-bold text-white backdrop-blur-sm transition hover:border-[#FD5528]">
+                        Explore the matching service
+                    </a>
+
                     <a href="{{ route('frontend.project') }}" class="inline-flex items-center rounded-xl border border-slate-700 bg-slate-900/40 px-6 py-3 text-sm font-bold text-white backdrop-blur-sm transition hover:border-[#FD5528]">
                         View All Projects
                     </a>
@@ -147,7 +173,7 @@
             <div class="mx-auto max-w-7xl px-6 lg:px-8">
                 <div class="mb-12 text-center">
                     <span class="inline-flex rounded-full bg-[#FD5528]/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#FD5528]">
-                        Delivered Platform Capabilities
+                        What We Built
                     </span>
                     <h2 class="mt-4 text-3xl lg:text-4xl font-bold text-slate-900">
                         Custom Logistics &amp; Fleet Management Engine
@@ -196,6 +222,7 @@
                     <p class="mt-5 text-base sm:text-lg leading-relaxed text-slate-600">
                         Marley Moves required an efficient digital system to handle customer quote inquiries and coordinate logistics dispatch without prolonged back-and-forth phone calls.
                     </p>
+                    <p class="mt-3 text-sm font-semibold text-slate-700">Client: Marley Moves, a logistics and fleet transport business.</p>
                 </div>
 
                 <div class="mt-12 max-w-4xl space-y-6">
@@ -212,10 +239,12 @@
                         </p>
                     </div>
                     <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-6 sm:p-8">
-                        <h3 class="text-lg font-bold text-slate-900">Verified Technical Outcomes</h3>
-                        <p class="mt-3 text-sm sm:text-base leading-relaxed text-slate-600">
-                            The platform centralized 100% of online inquiry records, removed manual quoting calculation delays, and gave operations staff an organized visual schedule for vehicle fleet dispatching.
-                        </p>
+                        <h3 class="text-lg font-bold text-slate-900">Results</h3>
+                        <ul class="mt-3 list-disc space-y-2 pl-5 text-sm sm:text-base leading-relaxed text-slate-600">
+                            <li>Customer quote requests are collected through one online workflow.</li>
+                            <li>Manual dispatch spreadsheets are replaced by an organized fleet schedule.</li>
+                            <li>Relocation estimates and booking notifications are generated through the platform.</li>
+                        </ul>
                     </div>
                 </div>
             </div>
@@ -227,7 +256,7 @@
             <div class="mx-auto max-w-7xl px-6 lg:px-8">
                 <div class="mb-12 text-center">
                     <span class="inline-flex rounded-full bg-[#FD5528]/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#FD5528]">
-                        Delivered Platform Capabilities
+                        What We Built
                     </span>
                     <h2 class="mt-4 text-3xl lg:text-4xl font-bold text-slate-900">
                         Event Registration &amp; Ticketing Portal
@@ -276,6 +305,7 @@
                     <p class="mt-5 text-base sm:text-lg leading-relaxed text-slate-600">
                         Pulse Events required an integrated ticketing platform capable of handling concurrent registration surges without system slow-downs.
                     </p>
+                    <p class="mt-3 text-sm font-semibold text-slate-700">Client: Pulse Events, an event registration and ticketing business.</p>
                 </div>
 
                 <div class="mt-12 max-w-4xl space-y-6">
@@ -292,10 +322,12 @@
                         </p>
                     </div>
                     <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-6 sm:p-8">
-                        <h3 class="text-lg font-bold text-slate-900">Verified Technical Outcomes</h3>
-                        <p class="mt-3 text-sm sm:text-base leading-relaxed text-slate-600">
-                            The custom ticketing engine provided zero double-booking errors, delivered instant digital passes to attendee mobile devices, and lowered ticketing software overhead fees.
-                        </p>
+                        <h3 class="text-lg font-bold text-slate-900">Results</h3>
+                        <ul class="mt-3 list-disc space-y-2 pl-5 text-sm sm:text-base leading-relaxed text-slate-600">
+                            <li>Registration, ticket booking, and attendance check-in are handled in one portal.</li>
+                            <li>Booking confirmations and digital passes are issued automatically after payment verification.</li>
+                            <li>Organizers can monitor check-ins and export attendee manifests from the check-in console.</li>
+                        </ul>
                     </div>
                 </div>
             </div>
@@ -307,7 +339,7 @@
             <div class="mx-auto max-w-7xl px-6 lg:px-8">
                 <div class="mb-12 text-center">
                     <span class="inline-flex rounded-full bg-[#FD5528]/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#FD5528]">
-                        Core Product Capabilities
+                        What We Built
                     </span>
                     <h2 class="mt-4 text-3xl lg:text-4xl font-bold text-slate-900">
                         Everything Agencies Need In One Platform
@@ -356,6 +388,7 @@
                     <p class="mt-5 text-base sm:text-lg leading-relaxed text-slate-600">
                         A detailed breakdown of how Backend Coders India designed, engineered, and deployed SEO Rocket Pro as a proprietary SaaS system to eliminate tool fragmentation and streamline client delivery.
                     </p>
+                    <p class="mt-3 text-sm font-semibold text-slate-700">Client: Backend Coders India (internal product).</p>
                 </div>
 
                 <div class="mt-12 max-w-4xl space-y-6">
@@ -388,7 +421,7 @@
                     </div>
 
                     <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-6 sm:p-8">
-                        <h3 class="text-lg font-bold text-slate-900">5. Verified Outcomes</h3>
+                        <h3 class="text-lg font-bold text-slate-900">5. Results</h3>
                         <p class="mt-3 text-sm sm:text-base leading-relaxed text-slate-600">
                             The platform successfully consolidated 4 separate third-party software subscriptions into one centralized operational workspace. Automated site crawling reduced client audit preparation time from 45 minutes of manual compilation to under 3 minutes per audit, while eliminating recurring external seat licensing fees for in-house staff.
                         </p>

@@ -3,27 +3,34 @@
 @php
     $ownerPersonSchema = [
         '@context' => 'https://schema.org',
-        '@type' => 'Person',
-        '@id' => 'https://backendcodersindia.com/owner#ravindra-verma',
-        'name' => 'Ravindra Verma',
-        'jobTitle' => 'Founder and Chief Executive Officer',
-        'image' => asset('assets/images/ceo.webp'),
-        'email' => 'info@backendcodersindia.com',
-        'worksFor' => [
-            '@type' => 'Organization',
-            '@id' => 'https://backendcodersindia.com/#organization',
-            'name' => 'Backend Coders India',
-            'url' => 'https://backendcodersindia.com',
+        '@type' => 'ProfilePage',
+        '@id' => 'https://backendcodersindia.com/owner#profilepage',
+        'url' => route('frontend.owner'),
+        'name' => 'Ravindra Verma — Founder and Chief Executive Officer | Backend Coders India',
+        'mainEntity' => [
+            '@type' => 'Person',
+            '@id' => 'https://backendcodersindia.com/owner#ravindra-verma',
+            'name' => 'Ravindra Verma',
+            'jobTitle' => 'Founder and Chief Executive Officer',
+            'url' => route('frontend.owner'),
+            'image' => asset('assets/images/ceo.webp'),
+            'email' => 'info@backendcodersindia.com',
+            'worksFor' => [
+                '@type' => 'Organization',
+                '@id' => 'https://backendcodersindia.com/#organization',
+                'name' => 'Backend Coders India',
+                'url' => 'https://backendcodersindia.com',
+            ],
+            'address' => [
+                '@type' => 'PostalAddress',
+                'addressLocality' => 'Kanpur',
+                'addressRegion' => 'Uttar Pradesh',
+                'addressCountry' => 'IN',
+            ],
+            'description' => 'Ravindra Verma is the Founder and CEO of Backend Coders India, leading the company’s work in scalable software platforms, AI workflows, and strategic digital solutions.',
+            'knowsAbout' => ['Software architecture', 'Scalable software platforms', 'AI workflows', 'Digital solutions'],
+            'sameAs' => ['https://www.linkedin.com/in/ravindra-verma-55801a210/'],
         ],
-        'address' => [
-            '@type' => 'PostalAddress',
-            'addressLocality' => 'Kanpur',
-            'addressRegion' => 'Uttar Pradesh',
-            'addressCountry' => 'IN',
-        ],
-        'description' => 'Ravindra Verma is the Founder and CEO of Backend Coders India, leading the company’s work in scalable software platforms, AI workflows, and strategic digital solutions.',
-        'knowsAbout' => ['Software architecture', 'Scalable software platforms', 'AI workflows', 'Digital solutions'],
-        'sameAs' => ['https://www.linkedin.com/in/ravindra-verma-55801a210/'],
     ];
 
     $ownerBreadcrumb = [
@@ -189,7 +196,7 @@
                 <p class="text-xs font-bold uppercase tracking-[.2em] text-[#FD5528]">Background & Expertise</p>
                 <h2 id="credentials-heading" class="mt-3 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">Credentials & Proven Track Record</h2>
                 <div class="mt-4 leading-7 text-slate-600 seo-content-div">
-                    <p>Ravindra brings over <strong>20+ years of experience</strong> in software engineering and strategic digital solutions. With a robust educational background holding a <strong>Master's in Computer Science</strong>, his technical foundations are rock-solid.</p>
+                    <p>Ravindra brings <strong>19+ years of experience</strong> in software engineering. He holds a <strong>Master's degree in Computer Science</strong> and leads the team's work on custom applications and scalable software platforms.</p>
                 </div>
             </div>
             
@@ -199,7 +206,7 @@
                     <ul class="mt-4 space-y-4 text-slate-600">
                         <li class="flex gap-3">
                             <span class="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-orange-100 text-[#FD5528]"><svg class="h-3 w-3" viewBox="0 0 16 16" fill="currentColor"><path d="M13.78 4.22a.75.75 0 010 1.06l-7.25 7.25a.75.75 0 01-1.06 0L2.22 9.28a.75.75 0 011.06-1.06L6 10.94l6.72-6.72a.75.75 0 011.06 0z"/></svg></span>
-                            <span><strong>20+ Years of Hands-on Experience</strong> in software engineering, scalable architectures, and technology leadership.</span>
+                            <span><strong>19+ Years of Experience</strong> in software engineering, scalable architectures, and technology leadership.</span>
                         </li>
                         <li class="flex gap-3">
                             <span class="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-orange-100 text-[#FD5528]"><svg class="h-3 w-3" viewBox="0 0 16 16" fill="currentColor"><path d="M13.78 4.22a.75.75 0 010 1.06l-7.25 7.25a.75.75 0 01-1.06 0L2.22 9.28a.75.75 0 011.06-1.06L6 10.94l6.72-6.72a.75.75 0 011.06 0z"/></svg></span>
@@ -240,7 +247,7 @@
             
             <div class="sr-only seo-div" aria-hidden="true">
                 <h2>About the Author - Ravindra Verma Credentials</h2>
-                <p>Ravindra Verma is an experienced software architect, full-stack developer, and the CEO of Backend Coders India. With over a decade (10+ years) of hands-on experience, he holds a Master's degree in Computer Science. His expertise encompasses building scalable software platforms, custom web applications, and database architectures that support growing businesses.</p>
+                <p>Ravindra Verma is the founder and CEO of Backend Coders India in Kanpur. He has 19+ years of experience in software engineering and holds a Master's degree in Computer Science. He leads the team's work on custom web applications, scalable software platforms and database architecture, including projects such as the Marley Moves transport platform and the SEO Rocket Pro audit software.</p>
             </div>
         </div>
     </section>

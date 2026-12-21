@@ -2,7 +2,9 @@
 @section('content')
 @php
     $publishedAt = $blog->published_at ?? $blog->created_at;
-    $updatedAt = $blog->updated_at && (! $publishedAt || $blog->updated_at->gt($publishedAt)) ? $blog->updated_at : $publishedAt;
+    $updatedAt = $blog->content_updated_at;
+    $showUpdatedAt = $updatedAt && $publishedAt && $updatedAt->gt($publishedAt->copy()->addDay());
+    $schemaModifiedAt = $showUpdatedAt ? $updatedAt : $publishedAt;
     $readingTime = $blog->reading_time;
     $shareUrl = 'https://backendcodersindia.com/blog/' . $blog->slug;
     $tocItems = $blog->table_of_contents_items;
@@ -15,7 +17,28 @@
         ? strtoupper(collect(preg_split('/\s+/', trim($author->name)))->filter()->map(fn ($part) => substr($part, 0, 1))->take(2)->implode(''))
         : ($blog->is_individual_author ? 'RV' : 'BC');
 
-    if ($author) {
+    $isRavindraAuthor = $author?->slug === 'ravindra-verma'
+        || $authorName === 'Ravindra Verma'
+        || str_contains($authorName, 'Ravindra');
+    $authorProfileUrl = $isRavindraAuthor
+        ? 'https://backendcodersindia.com/owner'
+        : ($author?->profile_url ?? null);
+
+    if ($isRavindraAuthor) {
+        $authorSchema = [
+            '@type' => 'Person',
+            '@id' => 'https://backendcodersindia.com/owner#ravindra-verma',
+            'name' => 'Ravindra Verma',
+            'jobTitle' => 'Founder and Chief Executive Officer',
+            'url' => 'https://backendcodersindia.com/owner',
+            'worksFor' => [
+                '@type' => 'Organization',
+                '@id' => 'https://backendcodersindia.com/#organization',
+                'name' => 'Backend Coders India',
+            ],
+            'sameAs' => ['https://www.linkedin.com/in/ravindra-verma-55801a210/'],
+        ];
+    } elseif ($author) {
         $sameAs = array_values(array_filter([
             $author->linkedin_url,
             $author->twitter_url,
@@ -36,22 +59,6 @@
             ],
             'sameAs' => ! empty($sameAs) ? $sameAs : null,
         ], static fn ($value) => $value !== null && $value !== '');
-    } elseif ($authorName === 'Ravindra Verma' || str_contains($authorName, 'Ravindra')) {
-        $authorSchema = [
-            '@type' => 'Person',
-            '@id' => 'https://backendcodersindia.com/owner#ravindra-verma',
-            'name' => 'Ravindra Verma',
-            'jobTitle' => 'Founder and Chief Executive Officer',
-            'url' => 'https://backendcodersindia.com/owner',
-            'worksFor' => [
-                '@type' => 'Organization',
-                '@id' => 'https://backendcodersindia.com/#organization',
-                'name' => 'Backend Coders India',
-            ],
-            'sameAs' => [
-                'https://www.linkedin.com/in/ravindra-verma-55801a210/',
-            ],
-        ];
     } elseif ($authorName !== '' && ! str_contains($authorName, 'Editorial Team') && ! str_contains($authorName, 'Backend Coders')) {
         $authorSchema = [
             '@type' => 'Person',
@@ -64,10 +71,14 @@
         ];
     } else {
         $authorSchema = [
-            '@type' => 'Organization',
-            '@id' => 'https://backendcodersindia.com/#organization',
-            'name' => 'Backend Coders India',
-            'url' => 'https://backendcodersindia.com',
+            '@type' => 'Person',
+            '@id' => 'https://backendcodersindia.com/owner#ravindra-verma',
+            'name' => 'Ravindra Verma',
+            'jobTitle' => 'Founder and Chief Executive Officer',
+            'url' => 'https://backendcodersindia.com/owner',
+            'sameAs' => [
+                'https://www.linkedin.com/in/ravindra-verma-55801a210/',
+            ],
         ];
     }
 
@@ -83,7 +94,7 @@
         'description' => $blog->meta_description ?: ($blog->excerpt ?: \Illuminate\Support\Str::limit(strip_tags($blog->content ?: ''), 158)),
         'image' => $blog->getImageUrl() ? [url($blog->getImageUrl())] : [asset('assets/images/banner.png')],
         'datePublished' => $publishedAt ? \Carbon\Carbon::parse($publishedAt)->toIso8601String() : null,
-        'dateModified' => $updatedAt ? \Carbon\Carbon::parse($updatedAt)->toIso8601String() : null,
+        'dateModified' => $schemaModifiedAt ? \Carbon\Carbon::parse($schemaModifiedAt)->toIso8601String() : null,
         'author' => $authorSchema,
         'publisher' => [
             '@type' => 'Organization',
@@ -93,7 +104,9 @@
             'logo' => [
                 '@type' => 'ImageObject',
                 '@id' => 'https://backendcodersindia.com/#logo',
-                'url' => asset('assets/images/bci_icon.png'),
+                'url' => asset('assets/images/bci-logo-512.png'),
+                'width' => 512,
+                'height' => 512,
             ],
         ],
         'articleSection' => $blog->category?->name ?? 'Technology',
@@ -197,27 +210,23 @@
                     </p>
                 @endif
 
-                <!-- Author & Date Badge (Translucent Pill - No Read Time) -->
-                <div class="mt-7 flex flex-wrap items-center justify-center gap-3 text-xs sm:text-sm text-slate-200">
-                    <div class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 backdrop-blur-md shadow-lg">
-                        <span class="flex h-6 w-6 items-center justify-center rounded-full bg-[#FD5528] text-xs font-bold text-white uppercase shadow">
-                            {{ $authorInitials }}
-                        </span>
-                        <span class="font-medium text-white">
-                            Written by
-                            @if($author)
-                                <a href="{{ $author->profile_url }}" class="font-bold text-white hover:text-orange-200 underline decoration-white/40 underline-offset-2">{{ $author->name }}</a>
-                            @elseif($blog->is_individual_author)
-                                <a href="{{ route('frontend.owner') }}" class="font-bold text-white hover:text-orange-200 underline decoration-white/40 underline-offset-2">Ravindra Verma</a>
-                            @else
-                                <span class="font-bold text-white">{{ $blog->author_name }}</span>
-                            @endif
-                        </span>
-                    </div>
-
-                    <span class="rounded-full border border-white/15 bg-black/30 px-3.5 py-2 font-medium text-slate-200 backdrop-blur-md shadow">
-                        {{ optional($publishedAt)->format('M d, Y') }}
-                    </span>
+                <!-- Author and publication dates -->
+                <p class="post-meta mt-7 text-center text-xs leading-relaxed text-slate-200 sm:text-sm">
+                    By
+                    @if($author)
+                        <a href="{{ $authorProfileUrl }}" class="font-bold text-white underline decoration-white/40 underline-offset-2 hover:text-orange-200">{{ $author->name }}</a>
+                    @elseif($blog->is_individual_author)
+                        <a href="{{ route('frontend.owner') }}" class="font-bold text-white underline decoration-white/40 underline-offset-2 hover:text-orange-200">Ravindra Verma</a>
+                    @else
+                        <span class="font-bold text-white">{{ $blog->author_name }}</span>
+                    @endif
+                    <span aria-hidden="true"> · </span>
+                    Published <time datetime="{{ $publishedAt?->toDateString() }}">{{ optional($publishedAt)->format('j M Y') }}</time>
+                    @if($showUpdatedAt)
+                        <span aria-hidden="true"> · </span>
+                        Updated <time datetime="{{ $updatedAt->toDateString() }}">{{ $updatedAt->format('j M Y') }}</time>
+                    @endif
+                </p>
 
                     @auth
                         @if(auth()->user()->isAdmin())
@@ -336,7 +345,7 @@
                                 <span class="text-[11px] font-bold uppercase tracking-wider text-[#FD5528] block">About the Author</span>
                                 <h4 class="text-base font-bold text-slate-900 mt-0.5">
                                     @if($author)
-                                        <a href="{{ $author->profile_url }}" class="hover:text-[#FD5528] transition">{{ $author->name }}</a>
+                                    <a href="{{ $authorProfileUrl }}" class="hover:text-[#FD5528] transition">{{ $author->name }}</a>
                                     @elseif($blog->is_individual_author)
                                         <a href="{{ route('frontend.owner') }}" class="hover:text-[#FD5528] transition">Ravindra Verma</a>
                                     @else
@@ -345,7 +354,7 @@
                                 </h4>
                                 <p class="text-xs text-slate-500 font-medium">
                                     @if($author)
-                                        {{ $author->designation ?: 'Author' }} &bull; Backend Coders India
+                                        {{ $isRavindraAuthor ? 'Founder & CEO' : ($author->designation ?: 'Author') }} &bull; Backend Coders India
                                     @else
                                         {{ $blog->is_individual_author ? 'Founder & Lead Architect' : 'Technical Research & Content Team' }} &bull; Backend Coders India
                                     @endif
@@ -354,14 +363,14 @@
                                     @if($author && $author->bio)
                                         {{ $author->bio }}
                                     @elseif($blog->is_individual_author)
-                                        Ravindra Verma is the Founder &amp; CEO of Backend Coders India with over 10 years of hands-on experience in full-stack architecture, Laravel engineering, and technical SEO systems.
+                                        Ravindra Verma is the founder and CEO of Backend Coders India in Kanpur. He has 19+ years of experience in software engineering and holds a Master's degree in Computer Science. He leads the team's work on custom web applications, scalable software platforms and database architecture, including projects such as the Marley Moves transport platform and the SEO Rocket Pro audit software.
                                     @else
                                         Written and reviewed by the technical engineering and digital search specialists at Backend Coders India, dedicated to delivering verifiable web architecture and transparent digital operations.
                                     @endif
                                 </p>
                                 <div class="mt-3 flex flex-wrap items-center justify-center sm:justify-start gap-3">
                                     @if($author)
-                                        <a href="{{ $author->profile_url }}" class="text-xs font-bold text-[#FD5528] hover:underline">View Author Profile &amp; Articles &rarr;</a>
+                                        <a href="{{ $authorProfileUrl }}" class="text-xs font-bold text-[#FD5528] hover:underline">View Author Profile &amp; Articles &rarr;</a>
                                         @if($author->linkedin_url)
                                             <span class="text-slate-300">&bull;</span>
                                             <a href="{{ $author->linkedin_url }}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-slate-600 hover:text-[#0077b5]">LinkedIn</a>
