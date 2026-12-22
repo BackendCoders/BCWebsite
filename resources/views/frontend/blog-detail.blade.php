@@ -255,7 +255,14 @@
 
                         {{-- AUTHOR BIO BOX --}}
                         <div class="mt-8 rounded-2xl border border-slate-200 bg-slate-50 p-6 flex flex-col sm:flex-row items-center sm:items-start gap-5">
-                            <img src="{{ asset('assets/images/bci-logo-512.png') }}" alt="Backend Coders India Editorial Team" width="64" height="64" loading="lazy" decoding="async" class="h-16 w-16 rounded-2xl object-contain bg-slate-900 p-2 border-2 border-[#FD5528]/30 shadow-sm flex-shrink-0">
+                            <img src="{{ asset('assets/images/bci-logo-512.png') }}"
+                                 onerror="this.onerror=null;this.src='{{ asset('assets/images/bci_icon.png') }}';"
+                                 alt="Backend Coders India Editorial Team"
+                                 width="64"
+                                 height="64"
+                                 loading="lazy"
+                                 decoding="async"
+                                 class="h-16 w-16 rounded-2xl object-contain bg-white p-1.5 border-2 border-[#FD5528]/30 shadow-sm flex-shrink-0">
                             <div class="text-center sm:text-left">
                                 <span class="text-[11px] font-bold uppercase tracking-wider text-[#FD5528] block">About the Author</span>
                                 <h4 class="text-base font-bold text-slate-900 mt-0.5">
