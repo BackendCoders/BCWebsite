@@ -88,5 +88,7 @@ class BlogRunTogetherWordsFixTest extends TestCase
         $response->assertSee('Editorial Content-Quality Check');
         $response->assertSee('Ctrl + Shift + V');
         $response->assertSee('Check for merged words');
+        $response->assertSee('7-Point Pre-Publish Checklist');
+        $response->assertSee('0/7 complete');
     }
 }

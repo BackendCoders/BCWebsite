@@ -217,6 +217,19 @@
                         <strong>Recommended workflow:</strong> (1) Paste drafts as plain text using <kbd class="rounded border border-slate-300 bg-white px-1 py-0.5 font-mono text-[11px]">Ctrl + Shift + V</kbd>, (2) use <strong>Heading 2</strong> for main sections and <strong>Heading 3</strong> for sub-points (never bold text as a section title, and do not repeat the post title as a heading), (3) preview the article, and (4) run this check before publishing.
                     </p>
                     <p id="mergedWordsStatus" class="hidden rounded-xl border border-amber-200 bg-white px-3 py-2 text-xs text-slate-700"></p>
+                    <div class="pt-2 border-t border-amber-200/80 space-y-1.5" id="prepublish-checklist">
+                        <div class="flex items-center justify-between">
+                            <span class="font-semibold text-slate-900">7-Point Pre-Publish Checklist</span>
+                            <span id="prepublishCounter" class="rounded-full bg-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-700">0/7 complete</span>
+                        </div>
+                        <label class="flex items-start gap-2 cursor-pointer"><input type="checkbox" class="prepublish-check mt-0.5 rounded border-slate-300 text-[#FD5528] focus:ring-[#FD5528]"><span>Title, H1, meta title, and meta description match the article's search intent.</span></label>
+                        <label class="flex items-start gap-2 cursor-pointer"><input type="checkbox" class="prepublish-check mt-0.5 rounded border-slate-300 text-[#FD5528] focus:ring-[#FD5528]"><span>Author, visible byline, author bio, publisher, and BlogPosting schema are consistent.</span></label>
+                        <label class="flex items-start gap-2 cursor-pointer"><input type="checkbox" class="prepublish-check mt-0.5 rounded border-slate-300 text-[#FD5528] focus:ring-[#FD5528]"><span>Sentences and paragraphs reviewed for readability and run-together words.</span></label>
+                        <label class="flex items-start gap-2 cursor-pointer"><input type="checkbox" class="prepublish-check mt-0.5 rounded border-slate-300 text-[#FD5528] focus:ring-[#FD5528]"><span>Headings follow H2/H3 hierarchy and the table of contents works correctly.</span></label>
+                        <label class="flex items-start gap-2 cursor-pointer"><input type="checkbox" class="prepublish-check mt-0.5 rounded border-slate-300 text-[#FD5528] focus:ring-[#FD5528]"><span>Prices, statistics, technical claims, and external links are verified.</span></label>
+                        <label class="flex items-start gap-2 cursor-pointer"><input type="checkbox" class="prepublish-check mt-0.5 rounded border-slate-300 text-[#FD5528] focus:ring-[#FD5528]"><span>Images, tables, internal/external links, and mobile layout checked.</span></label>
+                        <label class="flex items-start gap-2 cursor-pointer"><input type="checkbox" class="prepublish-check mt-0.5 rounded border-slate-300 text-[#FD5528] focus:ring-[#FD5528]"><span>Closing has 2–3 takeaways and a relevant, verified CTA.</span></label>
+                    </div>
                 </div>
 
                 <div class="flex flex-col-reverse gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:justify-end">
@@ -624,6 +637,19 @@ document.addEventListener('DOMContentLoaded', function () {
                 statusEl.textContent = 'Review suggested (non-blocking): ' + matches.slice(0, 15).join(', ');
             }
         });
+
+        const checks = document.querySelectorAll('.prepublish-check');
+        const counter = document.getElementById('prepublishCounter');
+        if (checks.length && counter) {
+            const updateCounter = () => {
+                const done = Array.from(checks).filter(c => c.checked).length;
+                counter.textContent = done + '/' + checks.length + ' complete';
+                counter.className = done === checks.length
+                    ? 'rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700'
+                    : 'rounded-full bg-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-700';
+            };
+            checks.forEach(c => c.addEventListener('change', updateCounter));
+        }
     })();
 });
 </script>
