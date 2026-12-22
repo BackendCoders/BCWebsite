@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\BlogHtmlSanitizer;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -22,6 +23,7 @@ class Blog extends Model
         'meta_keywords',
         'is_published',
         'published_at',
+        'content_updated_at',
         'is_featured',
         'table_of_contents',
         'faqs',
@@ -30,6 +32,7 @@ class Blog extends Model
     protected $casts = [
         'is_published' => 'boolean',
         'published_at' => 'datetime',
+        'content_updated_at' => 'datetime',
         'is_featured' => 'boolean',
         'table_of_contents' => 'array',
         'faqs' => 'array',
@@ -47,7 +50,14 @@ class Blog extends Model
 
     public static function authorsTableReady(): bool
     {
-        return Schema::hasTable('authors') && Schema::hasColumn('blogs', 'author_id');
+        try {
+            return Schema::hasTable('authors') && Schema::hasColumn('blogs', 'author_id');
+        } catch (\Throwable $exception) {
+            // Author support was added after the original blog schema. Keep
+            // public pages working when a deployment has not run that
+            // migration yet (or its database is temporarily unavailable).
+            return false;
+        }
     }
 
     public function getResolvedAuthorAttribute(): ?Author
@@ -56,9 +66,15 @@ class Blog extends Model
             return null;
         }
 
-        return $this->relationLoaded('author')
-            ? $this->getRelation('author')
-            : $this->author()->first();
+        try {
+            return $this->relationLoaded('author')
+                ? $this->getRelation('author')
+                : $this->author()->first();
+        } catch (\Illuminate\Database\QueryException $exception) {
+            // A deploy can race the schema check while the authors migration
+            // is being applied. Fall back to the editorial author label.
+            return null;
+        }
     }
 
     public function getAuthorNameAttribute(): string
@@ -91,40 +107,7 @@ class Blog extends Model
 
     public function getTableOfContentsItemsAttribute(): array
     {
-        $manualItems = collect($this->table_of_contents ?? [])
-            ->filter()
-            ->map(function ($item, $index) {
-                if (is_string($item)) {
-                    $title = trim($item);
-
-                    return [
-                        'title' => $title,
-                        'anchor' => Str::slug($title) ?: 'section-'.($index + 1),
-                    ];
-                }
-
-                $title = trim((string) data_get($item, 'title', data_get($item, 'text', '')));
-
-                return [
-                    'title' => $title ?: 'Section '.($index + 1),
-                    'anchor' => data_get($item, 'anchor') ?: (Str::slug($title) ?: 'section-'.($index + 1)),
-                ];
-            })
-            ->filter(fn ($item) => filled($item['title']))
-            ->values()
-            ->all();
-
-        if (! empty($manualItems)) {
-            return $manualItems;
-        }
-
-        return collect($this->extractHeadingsFromContent((string) $this->content))
-            ->map(function (array $heading, int $index) {
-                return [
-                    'title' => $heading['title'],
-                    'anchor' => $heading['anchor'],
-                ];
-            })
+        return collect($this->extractHeadingsFromContent((string) $this->processed_content))
             ->values()
             ->all();
     }
@@ -169,7 +152,7 @@ class Blog extends Model
 
     public function getProcessedContentAttribute(): ?string
     {
-        $content = (string) ($this->content ?: '');
+        $content = (new BlogHtmlSanitizer())->sanitize((string) ($this->content ?: ''));
 
         if (trim($content) === '') {
             return null;
@@ -203,40 +186,43 @@ class Blog extends Model
             $heading->parentNode?->replaceChild($h2, $heading);
         }
 
-        $headings = ['h2', 'h3'];
+        $titleKey = Str::lower(preg_replace('/\s+/', ' ', trim((string) $this->title)));
+        if ($titleKey !== '') {
+            foreach (['h1', 'h2', 'h3', 'h4'] as $tagName) {
+                $duplicates = [];
+                foreach ($dom->getElementsByTagName($tagName) as $heading) {
+                    $headingKey = Str::lower(preg_replace('/\s+/', ' ', trim($heading->textContent)));
+                    if ($headingKey === $titleKey) {
+                        $duplicates[] = $heading;
+                    }
+                }
+                foreach ($duplicates as $heading) {
+                    $heading->parentNode?->removeChild($heading);
+                }
+            }
+        }
+
         $usedAnchors = [];
-
-        foreach ($headings as $tagName) {
-            $nodes = $dom->getElementsByTagName($tagName);
-            $headingNodes = [];
-
-            foreach ($nodes as $node) {
-                $headingNodes[] = $node;
+        $xpath = new \DOMXPath($dom);
+        foreach ($xpath->query('//h2 | //h3') ?: [] as $node) {
+            $text = trim($node->textContent);
+            if ($text === '') {
+                continue;
             }
 
-            foreach ($headingNodes as $node) {
-                $text = trim($node->textContent);
-
-                if ($text === '') {
-                    continue;
-                }
-
-                $anchor = Str::slug($text) ?: 'section';
-                $baseAnchor = $anchor;
-                $counter = 2;
-
-                while (in_array($anchor, $usedAnchors, true)) {
-                    $anchor = $baseAnchor.'-'.$counter;
-                    $counter++;
-                }
-
-                $usedAnchors[] = $anchor;
-                $node->setAttribute('id', $anchor);
-
-                $existingClasses = array_filter(explode(' ', (string) $node->getAttribute('class')));
-                $classes = array_values(array_unique(array_merge($existingClasses, ['scroll-mt-24'])));
-                $node->setAttribute('class', implode(' ', $classes));
+            $anchor = Str::slug($text) ?: 'section';
+            $baseAnchor = $anchor;
+            $counter = 2;
+            while (in_array($anchor, $usedAnchors, true)) {
+                $anchor = $baseAnchor.'-'.$counter;
+                $counter++;
             }
+            $usedAnchors[] = $anchor;
+            $node->setAttribute('id', $anchor);
+
+            $existingClasses = array_filter(explode(' ', (string) $node->getAttribute('class')));
+            $classes = array_values(array_unique(array_merge($existingClasses, ['scroll-mt-24'])));
+            $node->setAttribute('class', implode(' ', $classes));
         }
 
         foreach ($dom->getElementsByTagName('img') as $img) {
@@ -294,8 +280,7 @@ class Blog extends Model
 
     public function getRenderedContentAttribute(): ?string
     {
-        $content = (string) ($this->content ?: '');
-        $content = preg_replace('/<\?xml[^>]*\?>/i', '', $content);
+        $content = (new BlogHtmlSanitizer())->sanitize((string) ($this->content ?: ''));
 
         return trim($content) === '' ? null : trim($content);
     }
@@ -317,30 +302,22 @@ class Blog extends Model
         $headings = [];
         $usedAnchors = [];
 
-        foreach (['h2', 'h3'] as $tagName) {
-            foreach ($dom->getElementsByTagName($tagName) as $node) {
-                $title = trim($node->textContent);
-
-                if ($title === '') {
-                    continue;
-                }
-
-                $anchor = Str::slug($title) ?: 'section';
-                $baseAnchor = $anchor;
-                $counter = 2;
-
-                while (in_array($anchor, $usedAnchors, true)) {
-                    $anchor = $baseAnchor.'-'.$counter;
-                    $counter++;
-                }
-
-                $usedAnchors[] = $anchor;
-
-                $headings[] = [
-                    'title' => $title,
-                    'anchor' => $anchor,
-                ];
+        $xpath = new \DOMXPath($dom);
+        foreach ($xpath->query('//h2 | //h3') ?: [] as $node) {
+            $title = trim($node->textContent);
+            if ($title === '') {
+                continue;
             }
+
+            $anchor = $node->getAttribute('id') ?: (Str::slug($title) ?: 'section');
+            $baseAnchor = $anchor;
+            $counter = 2;
+            while (in_array($anchor, $usedAnchors, true)) {
+                $anchor = $baseAnchor.'-'.$counter;
+                $counter++;
+            }
+            $usedAnchors[] = $anchor;
+            $headings[] = ['title' => $title, 'anchor' => $anchor];
         }
 
         return $headings;

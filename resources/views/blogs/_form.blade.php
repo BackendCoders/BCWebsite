@@ -214,7 +214,7 @@
                         </button>
                     </div>
                     <p class="text-slate-600 leading-relaxed">
-                        <strong>Recommended workflow:</strong> (1) Paste drafts as plain text using <kbd class="rounded border border-slate-300 bg-white px-1 py-0.5 font-mono text-[11px]">Ctrl + Shift + V</kbd>, (2) apply headings, bold text, links, and lists in the editor, (3) preview the article, and (4) run this check before publishing.
+                        <strong>Recommended workflow:</strong> (1) Paste drafts as plain text using <kbd class="rounded border border-slate-300 bg-white px-1 py-0.5 font-mono text-[11px]">Ctrl + Shift + V</kbd>, (2) use <strong>Heading 2</strong> for main sections and <strong>Heading 3</strong> for sub-points (never bold text as a section title, and do not repeat the post title as a heading), (3) preview the article, and (4) run this check before publishing.
                     </p>
                     <p id="mergedWordsStatus" class="hidden rounded-xl border border-amber-200 bg-white px-3 py-2 text-xs text-slate-700"></p>
                 </div>
