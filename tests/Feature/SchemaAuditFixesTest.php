@@ -48,28 +48,68 @@ class SchemaAuditFixesTest extends TestCase
         $this->assertSame(512, $org['logo']['height']);
     }
 
-    public function test_blog_post_uses_founder_person_author_entity_by_default(): void
+    public function test_blog_posts_consistently_use_editorial_team_organization_author_and_team_byline(): void
     {
         $cat = Category::create(['name' => 'Tech', 'slug' => 'tech']);
-        $blog = Blog::create([
-            'category_id' => $cat->id,
-            'title' => 'Sample Technical Post',
-            'slug' => 'sample-technical-post',
-            'content' => '<h2>Overview</h2><p>Body text.</p>',
-            'is_published' => true,
-            'published_at' => now(),
-        ]);
+        $posts = [
+            Blog::firstOrCreate(
+                ['slug' => 'sample-technical-post'],
+                [
+                    'category_id' => $cat->id,
+                    'title' => 'Sample Technical Post',
+                    'content' => '<h2>Overview</h2><p>Body text.</p>',
+                    'is_published' => true,
+                    'published_at' => now(),
+                ]
+            ),
+            Blog::firstOrCreate(
+                ['slug' => 'how-to-choose-a-website-development-company'],
+                [
+                    'category_id' => $cat->id,
+                    'title' => 'How to Choose a Website Development Company',
+                    'content' => '<h2>Checklist</h2><p>Checklist details.</p>',
+                    'is_published' => true,
+                    'published_at' => now(),
+                ]
+            ),
+            Blog::firstOrCreate(
+                ['slug' => 'erp-software-guide'],
+                [
+                    'category_id' => $cat->id,
+                    'title' => 'ERP Software Guide',
+                    'content' => '<h2>ERP</h2><p>ERP details.</p>',
+                    'is_published' => true,
+                    'published_at' => now(),
+                ]
+            ),
+        ];
 
-        $res = $this->get('/blog/'.$blog->slug);
-        $res->assertStatus(200);
-        $schemas = $this->extractSchemas($res->getContent());
+        foreach ($posts as $blog) {
+            $res = $this->get('/blog/'.$blog->slug);
+            $res->assertStatus(200);
+            $html = $res->getContent();
+            $schemas = $this->extractSchemas($html);
 
-        $blogPosting = collect($schemas)->firstWhere('@type', 'BlogPosting');
-        $this->assertNotNull($blogPosting);
-        $this->assertSame('Person', $blogPosting['author']['@type']);
-        $this->assertSame('https://backendcodersindia.com/owner#ravindra-verma', $blogPosting['author']['@id']);
-        $this->assertSame('Ravindra Verma', $blogPosting['author']['name']);
-        $this->assertStringContainsString('bci-logo-512.png', $blogPosting['publisher']['logo']['url']);
+            $blogPosting = collect($schemas)->firstWhere('@type', 'BlogPosting');
+            $this->assertNotNull($blogPosting);
+            $this->assertSame('Organization', $blogPosting['author']['@type']);
+            $this->assertSame('https://backendcodersindia.com/#editorial-team', $blogPosting['author']['@id']);
+            $this->assertSame('Backend Coders India Editorial Team', $blogPosting['author']['name']);
+            $this->assertSame('https://backendcodersindia.com/team', $blogPosting['author']['url']);
+            $this->assertSame('https://backendcodersindia.com/#organization', $blogPosting['author']['parentOrganization']['@id']);
+            $this->assertSame('https://backendcodersindia.com/#organization', $blogPosting['publisher']['@id']);
+
+            $res->assertSee('class="post-byline', false);
+            $res->assertSee('Backend Coders India Editorial Team', false);
+            $res->assertSee('https://backendcodersindia.com/team', false);
+            $res->assertSee('Written and reviewed by the Backend Coders India team in Kanpur', false);
+            $res->assertSee('Meet the team', false);
+            $res->assertSee('bci-logo-512.png', false);
+            $res->assertDontSee('ceo.webp', false);
+        }
+
+        // /team page returns HTTP 200
+        $this->get('/team')->assertStatus(200);
     }
 
     public function test_packages_owner_reviews_contact_service_and_project_schemas_are_valid(): void
