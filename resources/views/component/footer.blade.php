@@ -54,6 +54,11 @@
       <ul class="space-y-2 text-sm leading-7">
         <li><a href="{{ route('frontend.terms') }}" class="hover:text-[#FD5528]">Terms of Use</a></li>
         <li><a href="{{ route('frontend.privacy_policy') }}" class="hover:text-[#FD5528]">Privacy Policy</a></li>
+        <li>
+          <button type="button" data-open-tracking-consent class="hover:text-[#FD5528] cursor-pointer text-left">
+            Privacy settings
+          </button>
+        </li>
         <li><a href="{{ route('frontend.faq') }}" class="hover:text-[#FD5528]">FAQs</a></li>
         <li><a href="{{ route('frontend.help') }}" class="hover:text-[#FD5528]">Help</a></li>
         <li><a href="{{ route('frontend.contact') }}" class="hover:text-[#FD5528]">Support</a></li>
