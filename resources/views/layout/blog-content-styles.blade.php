@@ -200,11 +200,22 @@
 }
 
 /* Tables */
-.blog-content-body .blog-table-responsive {
+.blog-content-body .blog-table-responsive,
+.blog-content-body .blog-table-wrapper {
+    width: 100%;
     max-width: 100%;
     margin: 1.75rem 0;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+}
+
+.blog-content-body caption {
+    caption-side: top;
+    text-align: left;
+    font-weight: 700;
+    font-size: 1rem;
+    color: #0f172a;
+    margin-bottom: 0.65rem;
 }
 
 .blog-content-body table {
