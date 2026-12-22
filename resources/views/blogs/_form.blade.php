@@ -1,11 +1,6 @@
 @php
     $blogModel = $blog ?? null;
     $isEdit = (bool) $blogModel;
-    $formTocItems = old('table_of_contents', $blogModel?->table_of_contents ?? []);
-    if (empty($formTocItems)) {
-        $formTocItems = [['title' => '', 'anchor' => '']];
-    }
-
     $formFaqItems = old('faqs', $blogModel?->faqs ?? []);
     if (empty($formFaqItems)) {
         $formFaqItems = [['question' => '', 'answer' => '']];
@@ -125,8 +120,22 @@
                     <div class="rich-editor-shell min-h-[420px] w-full rounded-2xl border border-slate-300 bg-white shadow-sm flex flex-col overflow-visible">
                         <div data-blog-editor class="w-full min-h-[340px] flex-1 bg-white"></div>
                     </div>
+                    <p class="mt-2 text-xs leading-5 text-slate-500">Paste as plain text with Ctrl+Shift+V, then apply Heading 2 and Heading 3 from the toolbar. The table of contents is generated from those headings.</p>
                     <textarea name="content" data-blog-content class="hidden">{!! htmlspecialchars($contentValue, ENT_QUOTES, 'UTF-8') !!}</textarea>
                     @error('content')<p class="mt-2 text-sm text-rose-500">{{ $message }}</p>@enderror
+                </div>
+
+                <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-slate-700">
+                    <h4 class="font-bold text-slate-900">Pre-publish check</h4>
+                    <ul class="mt-2 grid gap-1.5 sm:grid-cols-2">
+                        <li>Named author selected</li>
+                        <li>Sections use Heading 2 and Heading 3</li>
+                        <li>Generated contents links match the headings</li>
+                        <li>Figures are selectable text in tables</li>
+                        <li>Read the first and last paragraphs aloud</li>
+                        <li>Link the relevant service page and /packages when prices appear</li>
+                        <li>Images are descriptive WebP files under 150 KB</li>
+                    </ul>
                 </div>
 
                 <div class="grid gap-5 md:grid-cols-3">
@@ -156,25 +165,9 @@
                 </div>
 
                 <div class="rounded-[1.75rem] border border-slate-200 bg-slate-50 p-5">
-                    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                            <p class="text-xs font-semibold uppercase tracking-[0.35em] text-slate-400">Table of contents</p>
-                            <h4 class="mt-2 text-lg font-bold text-slate-900">Section anchors</h4>
-                        </div>
-                        <button type="button" data-add-toc class="rounded-xl bg-[#FD5528] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#e94c20]">
-                            Add item
-                        </button>
-                    </div>
-
-                    <div data-toc-list class="space-y-3">
-                        @foreach($formTocItems as $index => $item)
-                            <div class="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] toc-row">
-                                <input type="text" name="table_of_contents[{{ $index }}][title]" value="{{ $item['title'] ?? '' }}" placeholder="Section title" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-[#FD5528] focus:ring-4 focus:ring-[#FD5528]/10">
-                                <input type="text" name="table_of_contents[{{ $index }}][anchor]" value="{{ $item['anchor'] ?? '' }}" placeholder="section-anchor" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-[#FD5528] focus:ring-4 focus:ring-[#FD5528]/10">
-                                <button type="button" data-remove-row class="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-500 transition hover:border-rose-300 hover:text-rose-600">Remove</button>
-                            </div>
-                        @endforeach
-                    </div>
+                    <p class="text-xs font-semibold uppercase tracking-[0.35em] text-slate-400">Table of contents</p>
+                    <h4 class="mt-2 text-lg font-bold text-slate-900">Generated from Heading 2 and Heading 3</h4>
+                    <p class="mt-2 text-sm leading-6 text-slate-600">Keep headings in the order you want readers to follow. Anchor IDs and links are generated automatically from the heading text.</p>
                 </div>
 
                 <div class="rounded-[1.75rem] border border-slate-200 bg-slate-50 p-5">
@@ -210,6 +203,20 @@
                             </div>
                         @endforeach
                     </div>
+                </div>
+
+                <!-- Editorial Quality & Paste Guidelines (non-blocking) -->
+                <div class="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-xs text-slate-700 space-y-2" id="editorial-quality-box">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <p class="font-semibold text-slate-900">Editorial Content-Quality Check</p>
+                        <button type="button" id="checkMergedWordsBtn" class="rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:border-[#FD5528] hover:text-[#FD5528] transition cursor-pointer">
+                            Check for merged words
+                        </button>
+                    </div>
+                    <p class="text-slate-600 leading-relaxed">
+                        <strong>Recommended workflow:</strong> (1) Paste drafts as plain text using <kbd class="rounded border border-slate-300 bg-white px-1 py-0.5 font-mono text-[11px]">Ctrl + Shift + V</kbd>, (2) apply headings, bold text, links, and lists in the editor, (3) preview the article, and (4) run this check before publishing.
+                    </p>
+                    <p id="mergedWordsStatus" class="hidden rounded-xl border border-amber-200 bg-white px-3 py-2 text-xs text-slate-700"></p>
                 </div>
 
                 <div class="flex flex-col-reverse gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:justify-end">
@@ -307,14 +314,6 @@
     </aside>
 </div>
 
-<template id="tocTemplate">
-    <div class="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] toc-row">
-        <input type="text" name="table_of_contents[__INDEX__][title]" placeholder="Section title" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-[#FD5528] focus:ring-4 focus:ring-[#FD5528]/10">
-        <input type="text" name="table_of_contents[__INDEX__][anchor]" placeholder="section-anchor" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-[#FD5528] focus:ring-4 focus:ring-[#FD5528]/10">
-        <button type="button" data-remove-row class="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-500 transition hover:border-rose-300 hover:text-rose-600">Remove</button>
-    </div>
-</template>
-
 <template id="faqTemplate">
     <div class="faq-row rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div class="mb-4 flex items-center justify-between gap-3">
@@ -338,19 +337,15 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    const tocList = document.querySelector('[data-toc-list]');
     const faqList = document.querySelector('[data-faq-list]');
-    const tocTemplate = document.getElementById('tocTemplate');
     const faqTemplate = document.getElementById('faqTemplate');
-    const addTocButton = document.querySelector('[data-add-toc]');
     const addFaqButton = document.querySelector('[data-add-faq]');
-    let tocIndex = tocList ? tocList.querySelectorAll('.toc-row').length : 0;
     let faqIndex = faqList ? faqList.querySelectorAll('.faq-row').length : 0;
 
     const attachRemoveHandlers = (scope) => {
         scope?.querySelectorAll('[data-remove-row]').forEach((button) => {
             button.addEventListener('click', () => {
-                const row = button.closest('.toc-row, .faq-row');
+                const row = button.closest('.faq-row');
                 if (row) {
                     row.remove();
                 }
@@ -369,7 +364,6 @@ document.addEventListener('DOMContentLoaded', function () {
         attachRemoveHandlers(node);
     };
 
-    addTocButton?.addEventListener('click', () => addRow(tocTemplate, tocList, tocIndex++));
     addFaqButton?.addEventListener('click', () => addRow(faqTemplate, faqList, faqIndex++));
 
     attachRemoveHandlers(document);
@@ -592,6 +586,44 @@ document.addEventListener('DOMContentLoaded', function () {
         });
 
         updateSeo();
+    })();
+
+    (function () {
+        const checkBtn = document.getElementById('checkMergedWordsBtn');
+        const statusEl = document.getElementById('mergedWordsStatus');
+        const contentInput = document.getElementById('blog-content-input');
+        if (!checkBtn || !statusEl || !contentInput) return;
+
+        const ignore = new Set([
+            'WhatsApp', 'YouTube', 'WordPress', 'WooCommerce', 'JavaScript', 'LinkedIn',
+            'QuickBooks', 'TallyPrime', 'Razorpay', 'CCAvenue', 'eCommerce', 'iOS', 'macOS',
+            'MySQL', 'SQLite', 'GitHub', 'PhpStorm', 'BackendCoders'
+        ]);
+
+        checkBtn.addEventListener('click', function () {
+            const tmp = document.createElement('div');
+            tmp.innerHTML = contentInput.value || '';
+            tmp.querySelectorAll('pre, code, script, style').forEach(el => el.remove());
+            const plainText = (tmp.textContent || '')
+                .replace(/https?:\/\/\S+/gi, ' ')
+                .replace(/\S+@\S+/g, ' ');
+
+            const matches = [];
+            const camelRegex = /\b([a-z]{2,}[A-Z][a-zA-Z]{2,}|[A-Z][a-z]+[A-Z][a-z]+)\b/g;
+            let m;
+            while ((m = camelRegex.exec(plainText)) !== null) {
+                if (!ignore.has(m[1]) && !matches.includes(m[1])) {
+                    matches.push(m[1]);
+                }
+            }
+
+            statusEl.classList.remove('hidden');
+            if (matches.length === 0) {
+                statusEl.textContent = '✓ No suspicious camelCase/merged words detected. Always do a quick read-through before publishing.';
+            } else {
+                statusEl.textContent = 'Review suggested (non-blocking): ' + matches.slice(0, 15).join(', ');
+            }
+        });
     })();
 });
 </script>
