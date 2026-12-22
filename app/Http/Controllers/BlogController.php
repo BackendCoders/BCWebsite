@@ -48,6 +48,7 @@ class BlogController extends Controller
             $data['is_published'] = $request->boolean('is_published');
             $data['is_featured'] = $request->boolean('is_featured');
             $data['published_at'] = $data['is_published'] ? now() : null;
+            $data['content_updated_at'] = null;
 
             if (! empty($data['meta_keywords'])) {
                 $data['meta_keywords'] = Str::limit($data['meta_keywords'], 250, '');
@@ -55,9 +56,7 @@ class BlogController extends Controller
 
             $formattedContent = app(BlogContentFormatter::class)->format($data['content'] ?? '', $data['title'] ?? '', $data['meta_keywords'] ?? null);
             $data['content'] = $formattedContent['content'];
-            if (empty($data['table_of_contents'])) {
-                $data['table_of_contents'] = $formattedContent['table_of_contents'];
-            }
+            $data['table_of_contents'] = $formattedContent['table_of_contents'];
             if (empty($data['faqs'])) {
                 $data['faqs'] = $formattedContent['faqs'];
             }
@@ -205,13 +204,25 @@ class BlogController extends Controller
 
             $formattedContent = app(BlogContentFormatter::class)->format($data['content'] ?? '', $data['title'] ?? '', $data['meta_keywords'] ?? null);
             $data['content'] = $formattedContent['content'];
-            if (empty($data['table_of_contents'])) {
-                $data['table_of_contents'] = $formattedContent['table_of_contents'];
+            $data['image'] = $this->updateImage($request, $blog);
+
+            $editorialChanged = (string) $blog->title !== (string) ($data['title'] ?? '')
+                || (string) $blog->slug !== (string) ($data['slug'] ?? '')
+                || (string) $blog->content !== (string) ($data['content'] ?? '')
+                || (string) ($blog->excerpt ?? '') !== (string) ($data['excerpt'] ?? '')
+                || (string) ($blog->meta_title ?? '') !== (string) ($data['meta_title'] ?? '')
+                || (string) ($blog->meta_description ?? '') !== (string) ($data['meta_description'] ?? '')
+                || (string) ($blog->image ?? '') !== (string) ($data['image'] ?? '');
+
+            if ($data['is_published'] && $blog->is_published && $blog->published_at !== null && $editorialChanged) {
+                $data['content_updated_at'] = now();
+            } else {
+                unset($data['content_updated_at']);
             }
+            $data['table_of_contents'] = $formattedContent['table_of_contents'];
             if (empty($data['faqs'])) {
                 $data['faqs'] = $formattedContent['faqs'];
             }
-            $data['image'] = $this->updateImage($request, $blog);
             if (! Blog::authorsTableReady()) {
                 unset($data['author_id']);
             }

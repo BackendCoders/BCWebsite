@@ -4,7 +4,7 @@
     $publishedAt = $blog->published_at ?? $blog->created_at;
     $updatedAt = $blog->content_updated_at;
     $showUpdatedAt = $updatedAt && $publishedAt && $updatedAt->gt($publishedAt->copy()->addDay());
-    $schemaModifiedAt = $showUpdatedAt ? $updatedAt : $publishedAt;
+    $schemaModifiedAt = $showUpdatedAt ? $updatedAt : null;
     $readingTime = $blog->reading_time;
     $shareUrl = 'https://backendcodersindia.com/blog/' . $blog->slug;
     $tocItems = $blog->table_of_contents_items;
@@ -23,7 +23,7 @@
         ],
     ];
 
-    $blogPostingSchema = [
+    $blogPostingSchema = array_filter([
         '@context' => 'https://schema.org',
         '@type' => 'BlogPosting',
         '@id' => $shareUrl . '#article',
@@ -42,7 +42,7 @@
         ],
         'articleSection' => $blog->category?->name ?? 'Technology',
         'keywords' => $blog->seo_keywords,
-    ];
+    ], static fn ($value) => $value !== null);
 
     $blogBreadcrumbSchema = [
         '@context' => 'https://schema.org',
@@ -371,10 +371,12 @@
                             <p class="text-xs uppercase tracking-[0.3em] text-slate-400">Published</p>
                             <p class="mt-1 text-sm font-semibold text-slate-900">{{ optional($publishedAt)->format('F d, Y') }}</p>
                         </div>
-                        <div class="rounded-2xl bg-orange-50 p-4">
-                            <p class="text-xs uppercase tracking-[0.3em] text-orange-500">Last updated</p>
-                            <p class="mt-1 text-sm font-semibold text-slate-900">{{ optional($updatedAt)->format('F d, Y') }}</p>
-                        </div>
+                        @if($showUpdatedAt)
+                            <div class="rounded-2xl bg-orange-50 p-4">
+                                <p class="text-xs uppercase tracking-[0.3em] text-orange-500">Last updated</p>
+                                <p class="mt-1 text-sm font-semibold text-slate-900 post-updated-date">{{ $updatedAt->format('F d, Y') }}</p>
+                            </div>
+                        @endif
                         <div class="rounded-2xl bg-slate-50 p-4">
                             <p class="text-xs uppercase tracking-[0.3em] text-slate-400">Reading time</p>
                             <p class="mt-1 text-sm font-semibold text-slate-900">~{{ $readingTime }} minutes</p>
