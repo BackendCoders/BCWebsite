@@ -184,8 +184,8 @@
         .med-store-page .packs p { margin: 6px 0; }
         .med-store-page .price { font-size: 42px; font-weight: 700; line-height: 1.1; }
         .med-store-page .packs ul { margin: 14px 0 22px; flex: 1; }
-        .med-store-page .faq { padding-top: 0; }
-        .med-store-page details { border-top: 2px solid var(--dk); padding: 6px 0; }
+        .med-store-page .faq { padding-top: clamp(48px, 6vw, 72px); }
+        .med-store-page details { border-top: 2px solid var(--dk); padding: 8px 0; }
         .med-store-page details:last-child { border-bottom: 2px solid var(--dk); }
         .med-store-page details p { margin-top: 8px; }
         .med-store-page summary { display: flex; gap: 16px; justify-content: space-between; align-items: center; min-height: 56px; cursor: pointer; list-style: none; }
@@ -269,7 +269,7 @@
 
     <section class="or two">
        <img
-  src="{{ asset('assets/images/hospital-pharmacy-price-list-ptr-ptc.webp') }}"
+  src="{{ asset('assets/images/hospital pharmacy price.webp')}}"
   onerror="this.onerror=null;this.src='{{ $fallbackImg }}';"
   alt="Hospital pharmacy price list showing medicine manufacturers, brands, generic names, PTR and PTC prices"
   title="Hospital Pharmacy Medicine Price List – PTR and PTC"
@@ -347,7 +347,7 @@
             <p>We aim to finish within 3 working days after we get all your details.</p>
             <a class="btn w" href="https://wa.me/919140092133?text=I%20want%20a%20demo%20website%20for%20my%20medical%20store" target="_blank" rel="noopener noreferrer">Start with a free demo</a>
         </div>
-        <img src="{{ asset('images/pharmacy-website-process-4-steps.webp') }}" onerror="this.onerror=null;this.src='{{ $fallbackImg }}';" width="1200" height="675" loading="lazy" alt="Four steps to get a pharmacy website: send details, see your demo, we build it, put up the QR code">
+        <img src="{{ asset('assets/images/whatsapp-message-to-live-medical-store-website-process.webp') }}" onerror="this.onerror=null;this.src='{{ $fallbackImg }}';" width="1200" height="675" loading="lazy" decoding="async" alt="Four steps to get a pharmacy website: send details, see your demo, we build it, put up the QR code">
     </section>
 
     <section class="two">
