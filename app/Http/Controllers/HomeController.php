@@ -465,6 +465,20 @@ class HomeController extends Controller
     return view('frontend.privacy_policy', compact('page'));
         }
 
+        public function medicalStoreUp()
+        {
+                $page = new Page();
+                $page->slug = 'medical-store-website-up';
+                $page->title = 'Medical Store Website in UP | Counter QR & Weekly Stock';
+                $page->meta_title = 'Medical Store Website in UP | Counter QR & Weekly Stock';
+                $page->meta_description = 'Get a medical store website in Uttar Pradesh with licence, pharmacist, weekly stock and counter QR code. From ₹4,999. See a free demo first.';
+                $page->canonical_url = 'https://backendcodersindia.com/medical-store-website-up';
+                $page->og_image = 'https://backendcodersindia.com/images/medical-store-website-qr-code-up.webp';
+                $page->is_index = 1;
+
+                return view('frontend.medical-store', compact('page'));
+        }
+
         public function digital_marketing(){
                 return $this->redirectLegacyAlias('digital-marketing', ['digital_marketing']);
         }
@@ -633,8 +647,8 @@ class HomeController extends Controller
             $page->title = 'Social Media Marketing & Management';
         }
 
-        $page->meta_title = 'Social Media Marketing in Kanpur | Backend Coders India';
-        $page->meta_description = 'Build your brand, engage your audience, and drive real business inquiries with targeted social media marketing, content creation, and campaign management from Backend Coders India.';
+        $page->meta_title = 'Social Media Marketing Agency in Kanpur | Backend Coders';
+        $page->meta_description = 'Social media marketing in Kanpur from ₹6,999/month: custom posts, Reels, Instagram, Facebook & LinkedIn management and Meta lead ads. No fake followers.';
         $page->canonical_url = 'https://backendcodersindia.com/page/social-media-management';
         $page->is_index = 1;
 
@@ -696,7 +710,9 @@ class HomeController extends Controller
             $page->is_index = 1;
         }
 
+        $page->title = 'Meta Ads Management in Kanpur That Helps You Generate Leads';
         $page->meta_title = 'Meta Ads Management in Kanpur | Backend Coders India';
+        $page->meta_description = 'Facebook & Instagram ads managed in Kanpur: strategy, creatives, lead forms, WhatsApp campaigns and weekly reports. Plans from ₹8,999/month.';
 
         if ($page->sections && $page->sections->isNotEmpty()) {
             $forcePageTitleH1 = true;
@@ -724,7 +740,9 @@ class HomeController extends Controller
             $page->is_index = 1;
         }
 
-        $page->meta_title = 'Content Marketing in Kanpur | Backend Coders India';
+        $page->title = 'Content Marketing Services in Kanpur';
+        $page->meta_title = 'Content Writing Services in Kanpur | Backend Coders';
+        $page->meta_description = 'Content marketing in Kanpur: SEO website content, blog writing and brand messaging that answers customer questions and brings enquiries.';
 
         if ($page->sections && $page->sections->isNotEmpty()) {
             $forcePageTitleH1 = true;

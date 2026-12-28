@@ -305,6 +305,7 @@ Route::get('/review', fn (\Illuminate\Http\Request $request) => redirect()->rout
 Route::get('/outcomes', OutcomesController::class)->name('frontend.outcomes');
 Route::get('/process', [HomeController::class, 'process'])->name('frontend.process');
 Route::get('/packages', [HomeController::class, 'packages'])->name('frontend.packages');
+Route::get('/medical-store-website-up', [HomeController::class, 'medicalStoreUp'])->name('frontend.medical-store-up');
 Route::get('/career', [HomeController::class, 'career'])->name('frontend.career');
 
 // Friendly route aliases and redirects matching navigation labels
@@ -324,15 +325,26 @@ Route::get('/blog', [HomeController::class, 'blog'])->name('frontend.blog');
 Route::get('/blog/category/{slug}', [HomeController::class, 'blogCategory'])->name('frontend.blog-category');
 Route::get('/blog/how-to-choose-a-website-development-company-in-kanpur', fn () => redirect()->route('frontend.blog-detail', ['slug' => 'how-to-choose-a-website-development-company'], 301));
 Route::get('/blog/7-best-website-development-companies-in-kanpur-2026-comparison', fn () => redirect()->route('frontend.blog-detail', ['slug' => 'how-to-choose-a-website-development-company'], 301));
-Route::get('/blog/small-business-india', fn () => redirect()->route('frontend.blog-detail', ['slug' => 'how-seo-services-in-kanpur-help-businesses-grow-online'], 301));
-Route::get('/blog/how-to-choose-a-software-development-company-in-india', function (\Illuminate\Http\Request $request) {
+Route::permanentRedirect(
+    '/blog/small-business-india',
+    '/blog/how-seo-services-in-kanpur-help-businesses-grow-online'
+);
+Route::permanentRedirect(
+    '/blog/a-beginners-guide-to-local-seo-for-small-businesses',
+    '/blog/what-is-local-seo-and-why-every-kanpur-business'
+);
+Route::permanentRedirect(
+    '/blog/how-much-does-website-development-cost-for-startups-in-india-2026-guide',
+    '/blog/website-development-cost-india-2026'
+);
+Route::get('/blog/how-to-choose-a-software-developmentcompanyin-india', function (\Illuminate\Http\Request $request) {
     return redirect()->route(
         'frontend.blog-detail',
         array_merge(['slug' => 'how-to-choose-a-software-development-company-in-india'], $request->query()),
         301
     );
 });
-Route::get('/blog/how-to-choose-a-software-developmentcompanyin-india', function (\Illuminate\Http\Request $request) {
+Route::get('/blog/how-to-choose-a-software-development-companyin-india', function (\Illuminate\Http\Request $request) {
     return redirect()->route(
         'frontend.blog-detail',
         array_merge(['slug' => 'how-to-choose-a-software-development-company-in-india'], $request->query()),
