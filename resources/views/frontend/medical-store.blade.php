@@ -246,7 +246,16 @@
         <h2>What must your pharmacy website show?</h2>
         <p>Use this checklist before you pay anyone for a website.</p>
         <div class="two" style="align-items:start">
-            <img src="{{ asset('images/medical-store-website-checklist-fsda-up.webp') }}" onerror="this.onerror=null;this.src='{{ $fallbackImg }}';" width="1200" height="675" loading="lazy" alt="Checklist of six things a medical store website in UP must show: licence, address, pharmacist, weekly stock, website address and QR code or app">
+            <img
+  src="{{ asset('assets/images/medical-store-website-6-essential-details.webp') }}"
+  onerror="this.onerror=null;this.src='{{ $fallbackImg }}';"
+  alt="Six essential details every medical store website should display, including licence details, shop address, pharmacist information and weekly stock"
+  title="6 Essential Things Every Medical Store Website Must Show"
+  width="1200"
+  height="675"
+  loading="lazy"
+  decoding="async"
+/>
             <ol>
                 <li><strong>Licence details:</strong> pharmacy name, licence number and licence holder’s name.</li>
                 <li><strong>Shop address:</strong> the address on your drug licence.</li>
