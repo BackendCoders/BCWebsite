@@ -225,12 +225,30 @@ class Blog extends Model
             $node->setAttribute('class', implode(' ', $classes));
         }
 
+        // Remove empty paragraphs (<p></p>, <p><br></p>, <p>&nbsp;</p>) to prevent excessive vertical whitespace
+        $emptyParagraphs = [];
+        foreach ($dom->getElementsByTagName('p') as $paragraph) {
+            $hasMedia = $paragraph->getElementsByTagName('img')->length > 0
+                || $paragraph->getElementsByTagName('iframe')->length > 0
+                || $paragraph->getElementsByTagName('table')->length > 0;
+            $textContent = trim(str_replace("\xC2\xA0", ' ', $paragraph->textContent));
+            if (! $hasMedia && $textContent === '') {
+                $emptyParagraphs[] = $paragraph;
+            }
+        }
+        foreach ($emptyParagraphs as $paragraph) {
+            $paragraph->parentNode?->removeChild($paragraph);
+        }
+
         foreach ($dom->getElementsByTagName('img') as $img) {
             if (!$img->hasAttribute('loading')) {
                 $img->setAttribute('loading', 'lazy');
             }
             if (!$img->hasAttribute('decoding')) {
                 $img->setAttribute('decoding', 'async');
+            }
+            if (!$img->hasAttribute('onerror')) {
+                $img->setAttribute('onerror', "this.style.display='none'");
             }
 
             $alt = trim($img->getAttribute('alt'));

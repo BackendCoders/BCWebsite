@@ -405,7 +405,17 @@ class HomeController extends Controller
         ->take(4)
         ->get();
 
-    return view('frontend.blog-detail', compact('page', 'blog', 'relatedBlogs', 'recentBlogs'));
+      $previousBlog = Blog::where('is_published', 1)
+        ->where('id', '<', $blog->id)
+        ->orderByDesc('id')
+        ->first(['id', 'title', 'slug']);
+
+      $nextBlog = Blog::where('is_published', 1)
+        ->where('id', '>', $blog->id)
+        ->orderBy('id')
+        ->first(['id', 'title', 'slug']);
+
+    return view('frontend.blog-detail', compact('page', 'blog', 'relatedBlogs', 'recentBlogs', 'previousBlog', 'nextBlog'));
      }
 
     public function author(string $slug)

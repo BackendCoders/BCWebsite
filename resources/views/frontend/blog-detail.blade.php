@@ -1,580 +1,570 @@
 @extends('component.main')
-@section('content')
+
 @php
     $publishedAt = $blog->published_at ?? $blog->created_at;
     $updatedAt = $blog->content_updated_at;
-    $showUpdatedAt = $updatedAt && $publishedAt && $updatedAt->gt($publishedAt->copy()->addDay());
+    $showUpdatedAt = $updatedAt !== null
+        && $publishedAt !== null
+        && $updatedAt->gt($publishedAt->copy()->addDay());
     $schemaModifiedAt = $showUpdatedAt ? $updatedAt : null;
-    $readingTime = $blog->reading_time;
-    $shareUrl = 'https://backendcodersindia.com/blog/' . $blog->slug;
+
     $tocItems = $blog->table_of_contents_items;
-    $faqItems = $blog->faq_items;
     $contentHtml = $blog->processed_content;
+    $faqItems = $blog->faq_items;
 
-    $authorInitials = 'BC';
-
-    $authorSchema = [
-        '@type' => 'Organization',
-        '@id' => 'https://backendcodersindia.com/#editorial-team',
-        'name' => 'Backend Coders India Editorial Team',
-        'url' => 'https://backendcodersindia.com/team',
-        'parentOrganization' => [
-            '@id' => 'https://backendcodersindia.com/#organization',
-        ],
-    ];
+    $articleUrl = route('frontend.blog-detail', ['slug' => $blog->slug]);
+    $featuredImageUrl = $blog->getImageUrl();
+    $fallbackFeaturedImageUrl = asset('assets/images/banner.png');
+    $bannerShortDescription = trim((string) ($blog->excerpt ?: \Illuminate\Support\Str::limit(strip_tags($blog->content ?: ''), 160)));
 
     $blogPostingSchema = array_filter([
         '@context' => 'https://schema.org',
         '@type' => 'BlogPosting',
-        '@id' => $shareUrl . '#article',
+        '@id' => $articleUrl . '#article',
         'mainEntityOfPage' => [
             '@type' => 'WebPage',
-            '@id' => $shareUrl,
+            '@id' => $articleUrl,
         ],
         'headline' => $blog->title,
         'description' => $blog->meta_description ?: ($blog->excerpt ?: \Illuminate\Support\Str::limit(strip_tags($blog->content ?: ''), 158)),
-        'image' => $blog->getImageUrl() ? [url($blog->getImageUrl())] : [asset('assets/images/banner.png')],
-        'datePublished' => $publishedAt ? \Carbon\Carbon::parse($publishedAt)->toIso8601String() : null,
-        'dateModified' => $schemaModifiedAt ? \Carbon\Carbon::parse($schemaModifiedAt)->toIso8601String() : null,
-        'author' => $authorSchema,
-        'publisher' => [
-            '@id' => 'https://backendcodersindia.com/#organization',
+        'image' => [
+            '@type' => 'ImageObject',
+            'url' => $featuredImageUrl,
         ],
-        'articleSection' => $blog->category?->name ?? 'Technology',
-        'keywords' => $blog->seo_keywords,
+        'datePublished' => optional($publishedAt)->toIso8601String(),
+        'dateModified' => optional($schemaModifiedAt)->toIso8601String(),
+        'author' => [
+            '@type' => 'Organization',
+            '@id' => 'https://backendcodersindia.com/#editorial-team',
+            'name' => 'Backend Coders India Editorial Team',
+            'url' => url('/team'),
+            'parentOrganization' => [
+                '@id' => 'https://backendcodersindia.com/#organization',
+            ],
+        ],
+        'publisher' => [
+            '@type' => 'Organization',
+            '@id' => 'https://backendcodersindia.com/#organization',
+            'name' => 'Backend Coders India',
+            'url' => 'https://backendcodersindia.com',
+            'logo' => [
+                '@type' => 'ImageObject',
+                'url' => 'https://backendcodersindia.com/assets/images/bci-logo-512.png',
+                'width' => 512,
+                'height' => 512,
+            ],
+        ],
+        'inLanguage' => 'en-IN',
     ], static fn ($value) => $value !== null);
 
     $blogBreadcrumbSchema = [
         '@context' => 'https://schema.org',
         '@type' => 'BreadcrumbList',
         'itemListElement' => [
-            [
-                '@type' => 'ListItem',
-                'position' => 1,
-                'name' => 'Home',
-                'item' => route('frontend.index'),
-            ],
-            [
-                '@type' => 'ListItem',
-                'position' => 2,
-                'name' => 'Blog',
-                'item' => route('frontend.blog'),
-            ],
-            [
-                '@type' => 'ListItem',
-                'position' => 3,
-                'name' => $blog->title,
-                'item' => $shareUrl,
-            ],
+            ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => 'https://backendcodersindia.com/'],
+            ['@type' => 'ListItem', 'position' => 2, 'name' => 'Blog', 'item' => 'https://backendcodersindia.com/blog'],
+            ['@type' => 'ListItem', 'position' => 3, 'name' => $blog->title, 'item' => $articleUrl],
         ],
     ];
 @endphp
 
 @push('head')
-    @if($blog->getImageUrl())
-        <link rel="preload" as="image" href="{{ $blog->getImageUrl() }}" fetchpriority="high">
+    @if($featuredImageUrl)
+        <link rel="preload" as="image" href="{{ $featuredImageUrl }}" fetchpriority="high">
     @endif
+    <style>
+        .editorial-article-page {
+            font-family: 'Lato', system-ui, -apple-system, sans-serif;
+            background: #ffffff;
+            color: #171717;
+        }
+        .editorial-article-page .editorial-prose {
+            font-size: 17px;
+            line-height: 1.78;
+            color: #171717;
+        }
+        .editorial-article-page .editorial-prose h2 {
+            font-size: clamp(25px, 2.5vw, 30px);
+            line-height: 1.28;
+            font-weight: 800;
+            color: #171717;
+            margin-top: 2.25rem;
+            margin-bottom: 0.85rem;
+            letter-spacing: -0.015em;
+        }
+        .editorial-article-page .editorial-prose h3 {
+            font-size: clamp(20px, 2vw, 23px);
+            line-height: 1.35;
+            font-weight: 700;
+            color: #171717;
+            margin-top: 1.75rem;
+            margin-bottom: 0.65rem;
+        }
+        .editorial-article-page .editorial-prose p {
+            margin-top: 0;
+            margin-bottom: 1.15rem;
+            color: #262626;
+        }
+        .editorial-article-page .editorial-prose ul,
+        .editorial-article-page .editorial-prose ol {
+            margin-top: 0.5rem;
+            margin-bottom: 1.25rem;
+            padding-left: 1.35rem;
+            color: #262626;
+        }
+        .editorial-article-page .editorial-prose li {
+            margin-bottom: 0.45rem;
+        }
+        .editorial-article-page .editorial-prose a {
+            color: #FD5528;
+            font-weight: 600;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+        .editorial-article-page .editorial-prose a:hover {
+            color: #d94118;
+        }
+        .editorial-article-page .editorial-prose blockquote,
+        .editorial-article-page .editorial-prose .info-box {
+            border-left: 4px solid #FD5528;
+            background: #fff8f5;
+            padding: 1rem 1.25rem;
+            border-radius: 0 0.75rem 0.75rem 0;
+            margin: 1.5rem 0;
+            color: #171717;
+        }
+        .editorial-article-page .editorial-prose img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 0.85rem;
+            margin: 1.5rem 0;
+            border: 1px solid #e5e7eb;
+        }
+        .editorial-article-page .editorial-prose figcaption {
+            font-size: 13.5px;
+            color: #525252;
+            margin-top: -0.75rem;
+            margin-bottom: 1.25rem;
+        }
+        .toc-link-item.is-active {
+            background: #fff5f2;
+            color: #FD5528;
+            font-weight: 700;
+        }
+    </style>
 @endpush
 
-<main class="relative overflow-hidden bg-[#f5f7fb] text-slate-950">
-<div class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-72 bg-[radial-gradient(circle_at_top_left,_rgba(253,85,40,.12),_transparent_35%),radial-gradient(circle_at_top_right,_rgba(14,165,233,.10),_transparent_28%)]"></div>
+@section('content')
+{{-- Reading Progress Bar --}}
+<div id="readingProgressBar" class="fixed top-0 left-0 z-50 h-1 w-0 bg-[#FD5528] transition-[width] duration-75" aria-hidden="true"></div>
 
-
-<div class="flex justify-center">
-    <header class="relative w-full max-w-9xl overflow-hidden border-b border-slate-200 bg-slate-950 shadow-[0_24px_80px_rgba(15,23,42,0.12)]">
-        <!-- Background Banner Image -->
-        <div class="relative min-h-[480px] sm:min-h-[540px] md:min-h-[580px] flex items-center justify-center overflow-hidden">
-            <img
-                src="{{ $blog->getImageUrl() }}"
-                alt="{{ $blog->title }}"
-                width="1200" height="630"
-                class="absolute inset-0 h-full w-full object-cover object-center filter brightness-[0.70] contrast-[1.05]"
-                loading="eager"
-                fetchpriority="high"
-                decoding="async"
-            >
-
-            <!-- Cinematic Gradient Overlay for Maximum Readability -->
-            <div
-                class="absolute inset-0"
-                style="
-                    background:
-                    radial-gradient(circle at top right, rgba(253,85,40,.28), transparent 45%),
-                    radial-gradient(circle at bottom left, rgba(14,165,233,.18), transparent 40%),
-                    linear-gradient(
-                        to bottom,
-                        rgba(2,6,23,.60),
-                        rgba(2,6,23,.75),
-                        rgba(2,6,23,.92)
-                    );
-                ">
-            </div>
-
-            <!-- Content Overlay (Centered, Exactly like Reference Image) -->
-            <div class="relative z-10 mx-auto w-full max-w-5xl px-4 py-12 sm:px-6 sm:py-16 text-center">
-             
-
-                <!-- Category Pill & Featured Badge -->
-                <div class="mb-4 flex flex-wrap items-center justify-center gap-2.5">
-                    <span class="inline-flex items-center rounded-full bg-[#FD5528] px-4 py-1.5 text-xs font-bold uppercase tracking-[0.25em] text-white shadow-lg shadow-[#FD5528]/35">
-                        {{ $blog->category?->name ?? 'Uncategorized' }}
-                    </span>
-                    @if($blog->is_featured)
-                        <span class="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-white backdrop-blur-md">
-                            Featured
-                        </span>
-                    @endif
-                </div>
-
-                <!-- Title (Centered Bold White) -->
-                <h1 class="mx-auto max-w-4xl text-3xl font-black tracking-tight text-white sm:text-4xl md:text-5xl lg:text-6xl leading-[1.18] drop-shadow-md">
-                    {{ $blog->title }}
-                </h1>
-
-                <!-- Short Description (Clean, High Contrast, Perfectly Visible) -->
-                @php
-                    $bannerShortDescription = trim((string)($blog->excerpt ?: \Illuminate\Support\Str::limit(strip_tags($blog->content ?: ''), 160)));
-                @endphp
-                @if(!empty($bannerShortDescription))
-                    <p class="mx-auto mt-4 max-w-3xl text-center text-sm sm:text-base md:text-lg leading-relaxed text-slate-100 font-normal drop-shadow">
-                        {{ \Illuminate\Support\Str::limit(strip_tags($bannerShortDescription), 175) }}
-                    </p>
+<main class="editorial-article-page bg-white text-[#171717]">
+    {{-- Editorial Article Header --}}
+    <header class="border-b border-neutral-200 bg-white pt-8 pb-8 sm:pt-10 sm:pb-10">
+        <div class="mx-auto max-w-[1160px] px-4 sm:px-6 lg:px-8">
+            {{-- Breadcrumb --}}
+            <nav aria-label="Breadcrumb" class="mb-5 flex flex-wrap items-center gap-2 text-xs sm:text-sm text-neutral-500">
+                <a href="{{ route('frontend.index') }}" class="hover:text-[#FD5528] transition">Home</a>
+                <span aria-hidden="true">/</span>
+                <a href="{{ route('frontend.blog') }}" class="hover:text-[#FD5528] transition">Blog</a>
+                @if($blog->category)
+                    <span aria-hidden="true">/</span>
+                    <a href="{{ route('frontend.blog-category', $blog->category->slug) }}" class="hover:text-[#FD5528] transition">{{ $blog->category->name }}</a>
                 @endif
+                <span aria-hidden="true">/</span>
+                <span class="text-neutral-800 font-medium truncate max-w-[220px] sm:max-w-md" title="{{ $blog->title }}">{{ $blog->title }}</span>
+            </nav>
 
-                <!-- Author and publication dates -->
-                <p class="post-meta mt-7 text-center text-xs leading-relaxed text-slate-200 sm:text-sm">
-                    Written by
-                    <a href="{{ url('/team') }}" class="font-bold text-white underline decoration-white/40 underline-offset-2 hover:text-orange-200">Backend Coders India Editorial Team</a>
-                    <span aria-hidden="true"> · </span>
-                    Published <time datetime="{{ $publishedAt?->toDateString() }}">{{ optional($publishedAt)->format('j M Y') }}</time>
-                    @if($showUpdatedAt)
-                        <span aria-hidden="true"> · </span>
-                        Updated <time datetime="{{ $updatedAt->toDateString() }}">{{ $updatedAt->format('j M Y') }}</time>
+            {{-- Category & Admin Edit --}}
+            <div class="mb-4 flex flex-wrap items-center gap-2.5">
+                <span class="inline-flex items-center rounded-full bg-[#FD5528]/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#FD5528]">
+                    {{ $blog->category?->name ?? 'Guide' }}
+                </span>
+                @if($blog->is_featured)
+                    <span class="inline-flex items-center rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 text-xs font-semibold text-neutral-700">
+                        Featured
+                    </span>
+                @endif
+                @auth
+                    @if(auth()->user()->isAdmin())
+                        <a href="{{ route('blogs.edit', $blog) }}" class="inline-flex items-center rounded-full bg-sky-600 px-3 py-1 text-xs font-semibold text-white hover:bg-sky-700 transition">
+                            Edit Post
+                        </a>
                     @endif
-                </p>
-
-                    @auth
-                        @if(auth()->user()->isAdmin())
-                            <a href="{{ route('blogs.edit', $blog) }}" class="inline-flex items-center rounded-full bg-sky-500 px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white shadow-lg shadow-sky-500/25 transition hover:bg-sky-600">
-                                Edit
-                            </a>
-                        @endif
-                    @endauth
-                </div>
-
-                <!-- Professional Breadcrumbs (Aligned After Written by Author) -->
-                <nav aria-label="Breadcrumb" class="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm font-medium text-slate-300">
-                    <a href="{{ route('frontend.index') }}" class="inline-flex items-center gap-1.5 transition hover:text-[#FD5528]">
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
-                        </svg>
-                        <span>Home</span>
-                    </a>
-                    <span class="text-slate-500">/</span>
-                    <a href="{{ route('frontend.blog') }}" class="transition hover:text-[#FD5528]">Blog</a>
-                    <span class="text-slate-500">/</span>
-                    <span class="text-white font-semibold truncate max-w-[200px] sm:max-w-md" title="{{ $blog->title }}">{{ $blog->title }}</span>
-                </nav>
+                @endauth
             </div>
+
+            {{-- Article H1 --}}
+            <h1 class="max-w-4xl text-[29px] sm:text-[36px] lg:text-[42px] font-bold leading-[1.18] tracking-tight text-[#171717]">
+                {{ $blog->title }}
+            </h1>
+
+            {{-- Short Description --}}
+            @if(!empty($bannerShortDescription))
+                <p class="mt-4 max-w-3xl text-base sm:text-lg leading-relaxed text-neutral-600">
+                    {{ \Illuminate\Support\Str::limit(strip_tags($bannerShortDescription), 185) }}
+                </p>
+            @endif
+
+            {{-- Author, Dates, Reading Time --}}
+            <div class="post-meta mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs sm:text-sm text-neutral-600">
+                <span class="post-byline">
+                    Written by
+                    <a href="{{ url('/team') }}" class="font-semibold text-[#171717] hover:text-[#FD5528] underline decoration-neutral-300 underline-offset-2">
+                        Backend Coders India Editorial Team
+                    </a>
+                </span>
+                <span aria-hidden="true" class="text-neutral-300">•</span>
+                <span>
+                    Published <time datetime="{{ $publishedAt?->toDateString() }}">{{ optional($publishedAt)->format('F d, Y') }}</time>
+                </span>
+                @if($showUpdatedAt)
+                    <span aria-hidden="true" class="text-neutral-300">•</span>
+                    <span>
+                        Updated <time datetime="{{ $updatedAt->toDateString() }}">{{ $updatedAt->format('F d, Y') }}</time>
+                    </span>
+                @endif
+                <span aria-hidden="true" class="text-neutral-300">•</span>
+                <span>{{ $blog->reading_time }} min read</span>
+            </div>
+
+            {{-- Featured Image --}}
+            <figure class="mt-7 overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-100">
+                <img
+                    src="{{ $featuredImageUrl }}"
+                    onerror="this.onerror=null;this.src='{{ $fallbackFeaturedImageUrl }}';"
+                    alt="{{ $blog->title }}"
+                    width="1200"
+                    height="675"
+                    loading="eager"
+                    fetchpriority="high"
+                    decoding="async"
+                    class="w-full aspect-[16/9] max-h-[460px] object-cover object-center"
+                >
+            </figure>
         </div>
     </header>
-</div>
 
-    <section class="mx-auto max-w-9xl px-4 py-8 sm:px-6 lg:px-8 lg:px-10">
-        <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-            <a href="{{ route('frontend.blog') }}" class="inline-flex items-center gap-2 text-sm font-semibold text-[#FD5528] hover:underline">
-                <span>&larr;</span>
-                Back to blog
-            </a>
-
-            <div class="flex flex-wrap items-center gap-2">
-                <span class="rounded-full bg-white px-3 py-1 text-xs font-semibold uppercase tracking-[0.25em] text-slate-500 shadow-sm ring-1 ring-slate-200">
-                    {{ $blog->category?->name ?? 'Uncategorized' }}
-                </span>
-                @auth
-                    @if(auth()->user()->isAdmin())
-                        <a href="{{ route('blogs.edit', $blog) }}" class="rounded-full bg-sky-500 px-3 py-1 text-xs font-semibold uppercase tracking-[0.25em] text-white shadow-lg shadow-sky-500/20 transition hover:bg-sky-600">
-                            Edit
-                        </a>
-                    @endif
-                @endauth
-            </div>
-        </div>
-
-        <div class="grid grid-cols-1 gap-8 lg:grid-cols-4">
-            <aside class="space-y-4 lg:col-span-1">
-                <div class="sticky top-24 overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-[0_20px_60px_rgba(15,23,42,0.08)]">
-                    <div class="border-b border-slate-100 bg-gradient-to-r from-[#FD5528]/10 to-orange-50 px-5 py-4">
-                        <p class="text-xs font-semibold uppercase tracking-[0.35em] text-[#FD5528]">Contents</p>
-                        <h2 class="mt-2 text-lg font-bold text-slate-900">Jump to section</h2>
-                    </div>
-
-                    <nav class="p-3">
-                        @forelse($tocItems as $index => $item)
-                            <a href="#{{ $item['anchor'] }}" class="group mb-2 flex items-center gap-3 rounded-xl px-4 py-3 transition hover:bg-[#FD5528]/5 hover:text-[#FD5528]">
-                                <span class="flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-600 transition group-hover:bg-[#FD5528] group-hover:text-white">
-                                    {{ str_pad($index + 1, 2, '0', STR_PAD_LEFT) }}
-                                </span>
-                                <span class="text-sm font-medium text-slate-700 transition group-hover:text-[#FD5528]">
+    {{-- Main Editorial Layout: 760px Article + 280px Sticky Sidebar --}}
+    <div class="mx-auto max-w-[1160px] px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+        <div class="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,760px)_280px] lg:justify-between">
+            {{-- Main Content Column --}}
+            <article class="min-w-0">
+                {{-- Mobile Collapsible Table of Contents --}}
+                @if(!empty($tocItems))
+                    <details class="mb-7 rounded-xl border border-neutral-200 bg-neutral-50 lg:hidden">
+                        <summary class="flex cursor-pointer items-center justify-between px-4 py-3 text-sm font-bold text-[#171717]">
+                            <span>Table of Contents ({{ count($tocItems) }})</span>
+                            <span class="text-[#FD5528] text-lg leading-none">+</span>
+                        </summary>
+                        <nav aria-label="Mobile table of contents" class="border-t border-neutral-200 px-3 py-2 space-y-1">
+                            @foreach($tocItems as $index => $item)
+                                <a href="#{{ $item['anchor'] }}" class="block rounded-lg px-3 py-2 text-sm text-neutral-700 hover:bg-white hover:text-[#FD5528]">
+                                    <span class="mr-2 text-xs font-bold text-[#FD5528]">{{ str_pad($index + 1, 2, '0', STR_PAD_LEFT) }}</span>
                                     {{ $item['title'] }}
-                                </span>
-                            </a>
-                        @empty
-                            <div class="px-4 py-6 text-sm leading-6 text-slate-500">
-                                Add table of contents items in the editor to create these section links.
-                            </div>
-                        @endforelse
-                    </nav>
-                </div>
-            </aside>
-
-            <section class="space-y-8 lg:col-span-2">
-               
-                <article class="overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-[0_20px_60px_rgba(15,23,42,0.08)]">
-                    <div class="border-b border-slate-100 px-6 py-5 sm:px-8">
-                        <div>
-                            <p class="text-xs font-semibold uppercase tracking-[0.35em] text-[#FD5528]">Article</p>
-                            <h2 class="mt-2 text-2xl font-bold text-slate-900">Overview</h2>
-                            <p class="post-byline mt-2 text-sm text-slate-600">
-                                Written by
-                                <a href="{{ url('/team') }}" class="font-semibold text-slate-900 hover:text-[#FD5528]">
-                                    Backend Coders India Editorial Team
                                 </a>
+                            @endforeach
+                        </nav>
+                    </details>
+                @endif
+
+                {{-- Article Body --}}
+                <div id="content" class="blog-content-body editorial-prose max-w-none">
+                    @if($contentHtml)
+                        {!! $contentHtml !!}
+                    @else
+                        <p>This blog post does not have content yet.</p>
+                    @endif
+                </div>
+
+                {{-- Social Share --}}
+                <div class="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-b border-neutral-200 py-4">
+                    <span class="text-sm font-semibold text-neutral-700">Share this guide:</span>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <a href="https://www.linkedin.com/sharing/share-offsite/?url={{ urlencode($articleUrl) }}" target="_blank" rel="noopener noreferrer" class="rounded-lg border border-neutral-200 px-3 py-1.5 text-xs font-semibold text-neutral-700 hover:border-[#FD5528] hover:text-[#FD5528] transition">LinkedIn</a>
+                        <a href="https://twitter.com/intent/tweet?url={{ urlencode($articleUrl) }}&text={{ urlencode($blog->title) }}" target="_blank" rel="noopener noreferrer" class="rounded-lg border border-neutral-200 px-3 py-1.5 text-xs font-semibold text-neutral-700 hover:border-[#FD5528] hover:text-[#FD5528] transition">X / Twitter</a>
+                        <a href="https://wa.me/?text={{ urlencode($blog->title . ' ' . $articleUrl) }}" target="_blank" rel="noopener noreferrer" class="rounded-lg border border-neutral-200 px-3 py-1.5 text-xs font-semibold text-neutral-700 hover:border-[#FD5528] hover:text-[#FD5528] transition">WhatsApp</a>
+                    </div>
+                </div>
+
+                {{-- Author Bio Box --}}
+                <div class="mt-8 rounded-2xl border border-neutral-200 bg-neutral-50 p-6 flex flex-col sm:flex-row items-center sm:items-start gap-5">
+                    <img
+                        src="{{ asset('assets/images/bci-logo-512.png') }}"
+                        onerror="this.onerror=null;this.src='{{ asset('assets/images/bci_icon.png') }}';"
+                        alt="Backend Coders India Editorial Team"
+                        width="64"
+                        height="64"
+                        loading="lazy"
+                        decoding="async"
+                        class="h-16 w-16 rounded-2xl object-contain bg-white p-1.5 border border-neutral-200 flex-shrink-0"
+                    >
+                    <div class="text-center sm:text-left">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-[#FD5528] block">About the Author</span>
+                        <h4 class="text-base font-bold text-[#171717] mt-0.5">
+                            <span>Backend Coders India Editorial Team</span>
+                        </h4>
+                        <p class="text-xs text-neutral-500 font-medium">
+                            Technical Research &amp; Engineering Team &bull; Backend Coders India
+                        </p>
+                        <p class="mt-2 text-sm text-neutral-600 leading-relaxed">
+                            Written and reviewed by the Backend Coders India team in Kanpur, who design and build websites and custom software and run SEO and Google Ads campaigns for businesses. Questions about this article?
+                            <a href="{{ route('frontend.contact') }}" class="font-semibold text-[#FD5528] hover:underline">Contact us.</a>
+                        </p>
+                        <div class="mt-3 flex flex-wrap items-center justify-center sm:justify-start gap-3">
+                            <a href="{{ url('/team') }}" class="text-xs font-bold text-[#FD5528] hover:underline">Meet the team &rarr;</a>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Previous / Next Article Navigation --}}
+                @if(($previousBlog ?? null) || ($nextBlog ?? null))
+                    <nav aria-label="Article navigation" class="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        @if($previousBlog ?? null)
+                            <a href="{{ route('frontend.blog-detail', $previousBlog->slug) }}" class="group rounded-xl border border-neutral-200 p-4 hover:border-[#FD5528] transition">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-neutral-500">&larr; Previous Article</span>
+                                <p class="mt-1 text-sm font-bold text-[#171717] group-hover:text-[#FD5528] line-clamp-2">{{ $previousBlog->title }}</p>
+                            </a>
+                        @else
+                            <div></div>
+                        @endif
+
+                        @if($nextBlog ?? null)
+                            <a href="{{ route('frontend.blog-detail', $nextBlog->slug) }}" class="group rounded-xl border border-neutral-200 p-4 text-left sm:text-right hover:border-[#FD5528] transition">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Next Article &rarr;</span>
+                                <p class="mt-1 text-sm font-bold text-[#171717] group-hover:text-[#FD5528] line-clamp-2">{{ $nextBlog->title }}</p>
+                            </a>
+                        @endif
+                    </nav>
+                @endif
+
+                {{-- Related Articles --}}
+                @if($relatedBlogs->isNotEmpty())
+                    <section class="mt-10 border-t border-neutral-200 pt-8">
+                        <h2 class="text-xl font-bold text-[#171717] mb-5">Related Articles</h2>
+                        <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                            @foreach($relatedBlogs as $related)
+                                <a href="{{ route('frontend.blog-detail', $related->slug) }}" class="group flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white hover:border-[#FD5528] transition">
+                                    <img
+                                        src="{{ $related->getImageUrl() }}"
+                                        onerror="this.onerror=null;this.src='{{ $fallbackFeaturedImageUrl }}';"
+                                        alt="{{ $related->title }}"
+                                        width="400"
+                                        height="225"
+                                        loading="lazy"
+                                        decoding="async"
+                                        class="h-36 w-full object-cover bg-neutral-100"
+                                    >
+                                    <div class="p-4 flex-1 flex flex-col">
+                                        <span class="text-[11px] font-bold uppercase tracking-wider text-[#FD5528]">{{ $related->category?->name ?? 'Article' }}</span>
+                                        <h3 class="mt-1 text-sm font-bold text-[#171717] group-hover:text-[#FD5528] line-clamp-2">{{ $related->title }}</h3>
+                                    </div>
+                                </a>
+                            @endforeach
+                        </div>
+                    </section>
+                @endif
+            </article>
+
+            {{-- Right Editorial Sidebar (280px) --}}
+            <aside class="space-y-6">
+                {{-- Sticky Table of Contents (Desktop) --}}
+                <div class="hidden lg:block sticky top-24 space-y-6">
+                    @if(!empty($tocItems))
+                        <div class="rounded-2xl border border-neutral-200 bg-white p-4">
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-[#FD5528]">On this page</p>
+                            <h2 class="mt-1 text-base font-bold text-[#171717]">Table of Contents</h2>
+                            <nav aria-label="Table of contents" class="mt-3 space-y-1 max-h-[55vh] overflow-y-auto pr-1" id="desktopTocNav">
+                                @foreach($tocItems as $index => $item)
+                                    <a href="#{{ $item['anchor'] }}" data-toc-target="{{ $item['anchor'] }}" class="toc-link-item flex items-start gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-neutral-700 hover:bg-neutral-50 hover:text-[#FD5528] transition">
+                                        <span class="mt-0.5 text-[11px] font-bold text-neutral-400">{{ str_pad($index + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                                        <span class="leading-snug">{{ $item['title'] }}</span>
+                                    </a>
+                                @endforeach
+                            </nav>
+                        </div>
+                    @endif
+
+                    {{-- Article Info Card --}}
+                    <div class="rounded-2xl border border-neutral-200 bg-neutral-50 p-4 space-y-3">
+                        <div>
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-neutral-500">Published</p>
+                            <p class="mt-0.5 text-sm font-semibold text-[#171717]">
+                                {{ optional($publishedAt)->format('F d, Y') }}
                             </p>
                         </div>
-                    </div>
 
-                    <div class="grid gap-8 px-6 py-8 sm:px-8">
-                        <div id="content" class="blog-content-body prose prose-slate max-w-none prose-headings:text-slate-900 prose-headings:font-bold prose-h1:text-4xl prose-h1:mt-0 prose-h1:mb-6 prose-h2:mt-8 prose-h2:mb-4 prose-h2:text-2xl prose-h3:text-xl prose-h3:mt-6 prose-h3:mb-3 prose-p:text-slate-600 prose-p:leading-8 prose-p:mb-5 prose-a:text-[#FD5528] prose-a:font-semibold prose-a:underline prose-a:underline-offset-4 prose-a:decoration-2 prose-a:decoration-[#FD5528]/40 hover:prose-a:text-[#e94c20] hover:prose-a:decoration-[#e94c20] prose-ul:text-slate-600 prose-ul:my-5 prose-li:my-2 prose-li:ml-2 prose-ol:text-slate-600 prose-ol:my-5 prose-ol:pl-6 prose-ol:list-decimal prose-blockquote:border-l-4 prose-blockquote:border-[#FD5528] prose-blockquote:bg-slate-50 prose-blockquote:py-3 prose-blockquote:px-4 prose-blockquote:rounded prose-code:bg-slate-100 prose-code:text-slate-800 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-pre:bg-slate-900 prose-pre:rounded-xl prose-pre:overflow-x-auto prose-img:rounded-xl prose-img:shadow-lg prose-table:my-6 prose-table:w-full prose-table:border-collapse prose-table:overflow-hidden prose-th:border prose-th:border-slate-300 prose-th:bg-slate-100 prose-th:px-4 prose-th:py-3 prose-th:text-left prose-th:align-top prose-th:font-semibold prose-th:text-slate-900 prose-td:border prose-td:border-slate-300 prose-td:px-4 prose-td:py-3 prose-td:align-top prose-td:text-slate-700">
-                            @if($contentHtml)
-                                {!! $contentHtml !!}
-                            @else
-                                <p>This blog post does not have content yet.</p>
-                            @endif
-                        </div>
-
-                        {{-- AUTHOR BIO BOX --}}
-                        <div class="mt-8 rounded-2xl border border-slate-200 bg-slate-50 p-6 flex flex-col sm:flex-row items-center sm:items-start gap-5">
-                            <img src="{{ asset('assets/images/bci-logo-512.png') }}"
-                                 onerror="this.onerror=null;this.src='{{ asset('assets/images/bci_icon.png') }}';"
-                                 alt="Backend Coders India Editorial Team"
-                                 width="64"
-                                 height="64"
-                                 loading="lazy"
-                                 decoding="async"
-                                 class="h-16 w-16 rounded-2xl object-contain bg-white p-1.5 border-2 border-[#FD5528]/30 shadow-sm flex-shrink-0">
-                            <div class="text-center sm:text-left">
-                                <span class="text-[11px] font-bold uppercase tracking-wider text-[#FD5528] block">About the Author</span>
-                                <h4 class="text-base font-bold text-slate-900 mt-0.5">
-                                    <span>Backend Coders India Editorial Team</span>
-                                </h4>
-                                <p class="text-xs text-slate-500 font-medium">
-                                    Technical Research &amp; Engineering Team &bull; Backend Coders India
-                                </p>
-                                <p class="mt-2 text-xs sm:text-sm text-slate-600 leading-relaxed">
-                                    Written and reviewed by the Backend Coders India team in Kanpur, who design and build websites and custom software and run SEO and Google Ads campaigns for businesses. Questions about this article? <a href="{{ route('frontend.contact') }}" class="font-semibold text-[#FD5528] hover:underline">Contact us.</a>
-                                </p>
-                                <div class="mt-3 flex flex-wrap items-center justify-center sm:justify-start gap-3">
-                                    <a href="{{ url('/team') }}" class="text-xs font-bold text-[#FD5528] hover:underline">Meet the team &rarr;</a>
-                                </div>
-                            </div>
-                        </div>
-
-    <div class="mt-6 flex flex-wrap gap-3 sm:gap-4">
-        <a href="https://www.facebook.com/backendcoders/" target="_blank" rel="noopener noreferrer" aria-label="Facebook"
-           class="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-r from-[#f1e9e9] to-[#f5f1f1] transition-all duration-300 hover:scale-110">
-          <img src="https://img.icons8.com/?size=100&id=106163&format=png&color=fd5528" class="h-5 w-5" alt="" aria-hidden="true" width="20" height="20" loading="lazy" decoding="async">
-        </a>
-
-        <a href="https://www.instagram.com/backendcoders/" target="_blank" rel="noopener noreferrer" aria-label="Instagram"
-           class="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-r from-[#f1e9e9] to-[#f5f1f1] transition-all duration-300 hover:scale-110">
-          <img src="https://img.icons8.com/?size=100&id=32309&format=png&color=fd5528" class="h-5 w-5" alt="" aria-hidden="true" width="20" height="20" loading="lazy" decoding="async">
-        </a>
-
-        <a href="https://www.linkedin.com/company/backendcodersindia/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"
-           class="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-r from-[#f1e9e9] to-[#f5f1f1] transition-all duration-300 hover:scale-110">
-          <img src="https://img.icons8.com/?size=100&id=34349&format=png&color=fd5528" class="h-5 w-5" alt="" aria-hidden="true" width="20" height="20" loading="lazy" decoding="async">
-        </a>
-
-        <a href="https://wa.me/919140092133" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"
-           class="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-r from-[#f1e9e9] to-[#f5f1f1] transition-all duration-300 hover:scale-110">
-          <img src="https://img.icons8.com/?size=100&id=16733&format=png&color=fd5528" class="h-5 w-5" alt="" aria-hidden="true" width="20" height="20" loading="lazy" decoding="async">
-        </a>
-      </div>
-                    </div>
-                </article>
-
-                {{-- RELATED GUIDES & SERVICES --}}
-                <div class="overflow-hidden rounded-[2rem] border border-slate-200 bg-white p-6 sm:p-8 shadow-[0_20px_60px_rgba(15,23,42,0.08)]">
-                    <div class="flex items-center justify-between border-b border-slate-100 pb-4">
-                        <div>
-                            <p class="text-xs font-semibold uppercase tracking-[0.35em] text-[#FD5528]">Explore More</p>
-                            <h3 class="mt-1 text-xl font-bold text-slate-900">Related Services &amp; Implementation Guides</h3>
-                        </div>
-                        <a href="{{ route('frontend.service') }}" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-[#FD5528] hover:underline">
-                            All Services &rarr;
-                        </a>
-                    </div>
-                    
-                    <div class="mt-6 grid gap-4 sm:grid-cols-2">
-                        <a href="{{ route('frontend.seo') }}" class="group rounded-2xl border border-slate-100 bg-slate-50 p-4 transition-all hover:-translate-y-0.5 hover:border-[#FD5528]/30 hover:bg-orange-50/30">
-                            <span class="text-[11px] font-bold uppercase tracking-wider text-[#FD5528]">Search Engine Optimization</span>
-                            <h4 class="mt-1 text-sm font-bold text-slate-900 group-hover:text-[#FD5528]">SEO Services in Kanpur</h4>
-                            <p class="mt-1.5 text-xs text-slate-600 line-clamp-2">Data-backed search optimization, technical site audits, and verified monthly growth starting at ₹7,999/mo.</p>
-                            <span class="mt-3 inline-flex items-center text-xs font-semibold text-slate-700 group-hover:text-[#FD5528]">View SEO Solutions &rarr;</span>
-                        </a>
-
-                        <a href="{{ route('frontend.digital_marketing_kanpur') }}" class="group rounded-2xl border border-slate-100 bg-slate-50 p-4 transition-all hover:-translate-y-0.5 hover:border-[#FD5528]/30 hover:bg-orange-50/30">
-                            <span class="text-[11px] font-bold uppercase tracking-wider text-[#FD5528]">Full-Funnel Growth</span>
-                            <h4 class="mt-1 text-sm font-bold text-slate-900 group-hover:text-[#FD5528]">Digital Marketing Agency Kanpur</h4>
-                            <p class="mt-1.5 text-xs text-slate-600 line-clamp-2">Google Ads (PPC), social media campaigns, content strategy, and multi-channel lead acquisition for local brands.</p>
-                            <span class="mt-3 inline-flex items-center text-xs font-semibold text-slate-700 group-hover:text-[#FD5528]">Explore Agency Services &rarr;</span>
-                        </a>
-
-                        <a href="{{ route('frontend.software_company_kanpur') }}" class="group rounded-2xl border border-slate-100 bg-slate-50 p-4 transition-all hover:-translate-y-0.5 hover:border-[#FD5528]/30 hover:bg-orange-50/30">
-                            <span class="text-[11px] font-bold uppercase tracking-wider text-[#FD5528]">Software Engineering</span>
-                            <h4 class="mt-1 text-sm font-bold text-slate-900 group-hover:text-[#FD5528]">Software Company in Kanpur</h4>
-                            <p class="mt-1.5 text-xs text-slate-600 line-clamp-2">Custom business applications, inventory ERPs, POS systems, and API integrations engineered with Laravel and modern stacks.</p>
-                            <span class="mt-3 inline-flex items-center text-xs font-semibold text-slate-700 group-hover:text-[#FD5528]">View Engineering Capabilities &rarr;</span>
-                        </a>
-
-                        <a href="{{ route('frontend.packages') }}" class="group rounded-2xl border border-slate-100 bg-slate-50 p-4 transition-all hover:-translate-y-0.5 hover:border-[#FD5528]/30 hover:bg-orange-50/30">
-                            <span class="text-[11px] font-bold uppercase tracking-wider text-[#FD5528]">Transparent Pricing</span>
-                            <h4 class="mt-1 text-sm font-bold text-slate-900 group-hover:text-[#FD5528]">Web &amp; SEO Packages</h4>
-                            <p class="mt-1.5 text-xs text-slate-600 line-clamp-2">Fixed-scope, transparent packages for responsive website development, e-commerce stores, and ongoing monthly SEO.</p>
-                            <span class="mt-3 inline-flex items-center text-xs font-semibold text-slate-700 group-hover:text-[#FD5528]">Compare Packages &rarr;</span>
-                        </a>
-                    </div>
-
-                    <div class="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-orange-200/60 bg-gradient-to-r from-orange-50 to-amber-50/40 p-4">
-                        <div class="flex items-center gap-3">
-                            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FD5528] text-white">
-                                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                            </span>
-                            <div>
-                                <h5 class="text-xs font-bold text-slate-900">Need specific architectural guidance?</h5>
-                                <p class="text-[11px] text-slate-600">Review our verified project case studies or discuss your requirements directly with our engineering team.</p>
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <a href="{{ route('frontend.project') }}" class="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#FD5528] hover:text-[#FD5528]">Case Studies</a>
-                            <a href="{{ route('frontend.contact') }}" class="rounded-xl bg-[#FD5528] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#e94c20]">Contact Us</a>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-              
-
-            <aside class="space-y-4 lg:col-span-1">
-                <div class="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-[0_20px_60px_rgba(15,23,42,0.08)]">
-                    <p class="text-xs font-semibold uppercase tracking-[0.35em] text-slate-400">Article Info</p>
-                    <div class="mt-5 space-y-4">
-                        <div class="rounded-2xl bg-slate-50 p-4">
-                            <p class="text-xs uppercase tracking-[0.3em] text-slate-400">Category</p>
-                            <p class="mt-1 text-sm font-bold text-slate-900">{{ $blog->category?->name ?? 'Uncategorized' }}</p>
-                        </div>
-                        <div class="rounded-2xl bg-slate-50 p-4">
-                            <p class="text-xs uppercase tracking-[0.3em] text-slate-400">Published</p>
-                            <p class="mt-1 text-sm font-semibold text-slate-900">{{ optional($publishedAt)->format('F d, Y') }}</p>
-                        </div>
                         @if($showUpdatedAt)
-                            <div class="rounded-2xl bg-orange-50 p-4">
-                                <p class="text-xs uppercase tracking-[0.3em] text-orange-500">Last updated</p>
-                                <p class="mt-1 text-sm font-semibold text-slate-900 post-updated-date">{{ $updatedAt->format('F d, Y') }}</p>
+                            <div class="post-updated-date rounded-xl border border-orange-200 bg-orange-50 p-3">
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-[#FD5528]">Last updated</p>
+                                <p class="mt-0.5 text-sm font-semibold text-[#171717]">
+                                    {{ $updatedAt->format('F d, Y') }}
+                                </p>
                             </div>
                         @endif
-                        <div class="rounded-2xl bg-slate-50 p-4">
-                            <p class="text-xs uppercase tracking-[0.3em] text-slate-400">Reading time</p>
-                            <p class="mt-1 text-sm font-semibold text-slate-900">~{{ $readingTime }} minutes</p>
+
+                        <div>
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-neutral-500">Reading time</p>
+                            <p class="mt-0.5 text-sm font-semibold text-[#171717]">{{ $blog->reading_time }} min read</p>
                         </div>
                     </div>
-                </div>
 
-                <div class="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-[0_20px_60px_rgba(15,23,42,0.08)]">
-                    <p class="text-xs font-semibold uppercase tracking-[0.35em] text-slate-400">Recent Posts</p>
-                    <div class="mt-5 space-y-4">
-                        @forelse($recentBlogs as $recent)
-                            @php
-                                $recentImgUrl = $recent->getImageUrl();
-                                $recentImgPath = (string) (parse_url($recentImgUrl, PHP_URL_PATH) ?: '');
-                                if (str_starts_with($recentImgPath, '/blog-images/blogs/')) {
-                                    $recentImgUrl .= (str_contains($recentImgUrl, '?') ? '&' : '?') . 'w=160&h=128';
-                                }
-                            @endphp
-                            <a href="{{ route('frontend.blog-detail', $recent->slug) }}" class="group flex gap-3 rounded-2xl border border-slate-200 p-3 transition hover:-translate-y-0.5 hover:border-[#FD5528] hover:shadow-lg">
-                                <img 
-                                    src="{{ $recentImgUrl }}"
-                                    alt="{{ $recent->title }}"
-                                    width="80" height="64"
-                                    class="h-16 w-20 rounded-xl object-cover"
-                                    loading="lazy" decoding="async"
-                                >
-                                <div class="min-w-0">
-                                    <p class="text-xs uppercase tracking-[0.3em] text-slate-400">
-                                        {{ $recent->category?->name ?? 'Uncategorized' }}
-                                    </p>
-                                    <h3 class="mt-1 text-sm font-semibold text-slate-900 transition group-hover:text-[#FD5528] line-clamp-2">
-                                        {{ $recent->title }}
-                                    </h3>
-                                    <p class="mt-1 text-xs text-slate-500">
-                                        {{ optional($recent->published_at ?? $recent->created_at)->format('d M, Y') }}
-                                    </p>
-                                </div>
-                            </a>
-                        @empty
-                            <p class="text-sm text-slate-500">No recent posts found.</p>
-                        @endforelse
-                    </div>
-                </div>
-
-                <div class="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-[0_20px_60px_rgba(15,23,42,0.08)]">
-                    <p class="text-xs font-semibold uppercase tracking-[0.35em] text-slate-400">Reviews</p>
-                    <div class="mt-5 space-y-4">
-                        <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                            <div class="flex items-center gap-3">
-                                <div class="flex h-11 w-11 items-center justify-center rounded-full bg-[#FD5528] font-bold text-white">A</div>
-                            <div>
-                                    <p class="font-semibold text-slate-900">Abdullah Ansari</p>
-                                    <p class="text-xs text-amber-500">&#9733;&#9733;&#9733;&#9733;&#9733;</p>
-                                </div>
-                            </div>
-                            <p class="mt-3 text-sm leading-6 text-slate-600">
-                                Excellent SEO services with measurable growth.
-                            </p>
-                        </div>
-
-                        <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                            <div class="flex items-center gap-3">
-                                <div class="flex h-11 w-11 items-center justify-center rounded-full bg-slate-900 font-bold text-white">R</div>
-                                <div>
-                                    <p class="font-semibold text-slate-900">Rahul Sharma</p>
-                                    <p class="text-xs text-amber-500">&#9733;&#9733;&#9733;&#9733;&#9733;</p>
-                                </div>
-                            </div>
-                            <p class="mt-3 text-sm leading-6 text-slate-600">
-                                Professional team and outstanding SEO results.
-                            </p>
-                        </div>
-                    </div>
-                </div>
-
-                @auth
-                    @if(auth()->user()->isAdmin())
-                        <div class="rounded-[2rem] border border-slate-200 bg-gradient-to-br from-[#FD5528] to-[#e94c20] p-6 text-white shadow-[0_20px_60px_rgba(253,85,40,0.22)]">
-                            <p class="text-xs font-semibold uppercase tracking-[0.3em] text-white/80">CMS Management</p>
-                            <h3 class="mt-2 text-xl font-bold">Start a new article</h3>
-                            <p class="mt-3 text-sm leading-6 text-white/90">
-                                Use the dashboard to create a new post with FAQ, TOC, and SEO data in one place.
-                            </p>
-                            <a href="{{ route('blogs.create') }}" class="mt-5 inline-flex items-center justify-center rounded-2xl bg-white px-4 py-3 text-sm font-semibold text-[#FD5528] transition hover:bg-slate-100">
-                                Add Blog
-                            </a>
-                        </div>
-                    @endif
-                @else
-                    <div class="rounded-[2rem] border border-slate-200 bg-gradient-to-br from-[#FD5528] to-[#e94c20] p-6 text-white shadow-[0_20px_60px_rgba(253,85,40,0.22)]">
-                        <p class="text-xs font-semibold uppercase tracking-[0.3em] text-white/80">Grow Your Business</p>
-                        <h3 class="mt-2 text-xl font-bold">Need Custom Web &amp; SEO Solutions?</h3>
-                        <p class="mt-3 text-sm leading-6 text-white/90">
-                            Get in touch with Backend Coders India for high-performance website development and technical SEO.
-                        </p>
-                        <a href="{{ route('frontend.contact') }}" class="mt-5 inline-flex items-center justify-center rounded-2xl bg-white px-4 py-3 text-sm font-semibold text-[#FD5528] transition hover:bg-slate-100">
-                            Get Free Consultation
+                    {{-- Contextual Service CTA --}}
+                    <div class="rounded-2xl border border-[#FD5528]/25 bg-[#fff8f5] p-5">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-[#FD5528]">Need expert help?</p>
+                        <h3 class="mt-1 text-base font-bold text-[#171717]">Talk to our Kanpur team</h3>
+                        <p class="mt-1.5 text-xs leading-relaxed text-neutral-600">Get practical advice on websites, custom software, SEO, or Google Ads.</p>
+                        <a href="{{ route('frontend.contact') }}" class="mt-4 inline-flex w-full items-center justify-center rounded-xl bg-[#FD5528] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#e5491e] transition">
+                            Get Free Consultation &rarr;
                         </a>
                     </div>
-                @endauth
+                </div>
+
+                {{-- Recent Articles (visible on mobile & desktop below sticky area) --}}
+                @if($recentBlogs->isNotEmpty())
+                    <div class="rounded-2xl border border-neutral-200 bg-white p-4">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-[#FD5528]">More guides</p>
+                        <h3 class="mt-1 text-base font-bold text-[#171717]">Recent Articles</h3>
+                        <div class="mt-3 space-y-3">
+                            @foreach($recentBlogs as $recent)
+                                <a href="{{ route('frontend.blog-detail', $recent->slug) }}" class="group block border-b border-neutral-100 pb-3 last:border-b-0 last:pb-0">
+                                    <p class="text-xs font-bold text-[#171717] group-hover:text-[#FD5528] line-clamp-2">{{ $recent->title }}</p>
+                                    <span class="mt-1 block text-[11px] text-neutral-500">{{ optional($recent->published_at ?? $recent->created_at)->format('M d, Y') }}</span>
+                                </a>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
             </aside>
         </div>
-    </section>
-    
+    </div>
+
+    {{-- FAQ Section --}}
+    @if(!empty($faqItems))
+        <section id="faq" class="border-t border-neutral-200 bg-neutral-50 py-12 sm:py-16">
+            <div class="mx-auto max-w-[820px] px-4 sm:px-6">
+                <div class="mb-8">
+                    <p class="text-xs font-bold uppercase tracking-wider text-[#FD5528]">FAQ</p>
+                    <h2 class="mt-1 text-2xl sm:text-3xl font-bold text-[#171717]">Frequently Asked Questions</h2>
+                </div>
+
+                <div class="space-y-3">
+                    @foreach($faqItems as $index => $faq)
+                        <details class="group rounded-xl border border-neutral-200 bg-white p-4 sm:p-5">
+                            <summary class="flex cursor-pointer list-none items-center justify-between gap-4">
+                                <span class="text-sm sm:text-base font-bold text-[#171717]">{{ $faq['question'] }}</span>
+                                <span class="text-xl font-bold text-[#FD5528] transition-transform group-open:rotate-45">+</span>
+                            </summary>
+                            <div class="mt-3 border-t border-neutral-100 pt-3 text-sm sm:text-base leading-relaxed text-neutral-600">
+                                {!! $faq['answer'] !!}
+                            </div>
+                        </details>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+    @endif
 </main>
 
-<div id="blogImageModal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-slate-950/80 px-4 py-6 backdrop-blur-sm">
+{{-- Back to Top Button --}}
+<button type="button" id="backToTopBtn" aria-label="Back to top" class="fixed bottom-6 right-6 z-40 hidden h-11 w-11 items-center justify-center rounded-full border border-neutral-200 bg-white text-[#171717] shadow-lg hover:border-[#FD5528] hover:text-[#FD5528] transition cursor-pointer">
+    &uarr;
+</button>
+
+{{-- Image Preview Modal --}}
+<div id="blogImageModal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-neutral-950/80 px-4 py-6 backdrop-blur-sm">
     <button type="button" data-close-blog-image-modal class="absolute inset-0 h-full w-full cursor-default" aria-label="Close image preview"></button>
-    <div class="relative z-[101] w-full max-w-5xl overflow-hidden rounded-[2rem] border border-white/10 bg-white shadow-2xl">
-        <div class="flex items-center justify-between border-b border-slate-200 px-4 py-3 sm:px-6">
-            <p class="text-sm font-semibold text-slate-900">Image preview</p>
-            <button type="button" data-close-blog-image-modal class="rounded-full bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-200">
+    <div class="relative z-[101] w-full max-w-5xl overflow-hidden rounded-2xl border border-white/10 bg-white shadow-2xl">
+        <div class="flex items-center justify-between border-b border-neutral-200 px-4 py-3 sm:px-6">
+            <p class="text-sm font-semibold text-[#171717]">Image preview</p>
+            <button type="button" data-close-blog-image-modal class="rounded-full bg-neutral-100 px-4 py-1.5 text-sm font-semibold text-neutral-700 hover:bg-neutral-200 transition">
                 Close
             </button>
         </div>
-        <div class="max-h-[80vh] overflow-auto bg-slate-950 p-4 sm:p-6">
-            <img id="blogImageModalImg" src="" alt="Blog image preview" width="1024" height="680" loading="lazy" decoding="async" class="mx-auto max-h-[72vh] w-auto rounded-2xl object-contain shadow-2xl">
+        <div class="max-h-[80vh] overflow-auto bg-neutral-950 p-4 sm:p-6">
+            <img id="blogImageModalImg" src="" alt="Blog image preview" width="1200" height="675" loading="lazy" decoding="async" class="mx-auto max-h-[72vh] w-auto rounded-xl object-contain">
         </div>
     </div>
 </div>
 
-@if(!empty($faqItems))
-    <section id="faq" class="bg-[#fff8f3] py-16 sm:py-20">
-        <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-            <div class="mb-10 text-center">
-                <p class="text-xs font-semibold uppercase tracking-[0.35em] text-[#FD5528]">FAQ</p>
-                <h2 class="mt-2 text-3xl font-bold text-slate-900">Frequently Asked Questions</h2>
-            </div>
-
-            <div class="space-y-4">
-                @foreach($faqItems as $index => $faq)
-                    <details class="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-[#FD5528]/30">
-                        <summary class="flex cursor-pointer list-none items-center justify-between gap-4">
-                            <div class="flex items-center gap-3">
-                                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-[#FD5528]/10 text-xs font-bold text-[#FD5528]">
-                                    {{ str_pad($index + 1, 2, '0', STR_PAD_LEFT) }}
-                                </span>
-                                <span class="font-semibold text-slate-900">{{ $faq['question'] }}</span>
-                            </div>
-                            <span class="text-2xl text-[#FD5528] transition-transform group-open:rotate-45">+</span>
-                        </summary>
-
-                        <div class="mt-4 border-t border-slate-100 pt-4 text-slate-600 leading-8">
-                            {!! $faq['answer'] !!}
-                        </div>
-                    </details>
-                @endforeach
-            </div>
-        </div>
-    </section>
-@endif
-
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const content = document.getElementById('content');
+    const progressBar = document.getElementById('readingProgressBar');
+    const backToTopBtn = document.getElementById('backToTopBtn');
     const modal = document.getElementById('blogImageModal');
     const modalImg = document.getElementById('blogImageModalImg');
     const closeButtons = document.querySelectorAll('[data-close-blog-image-modal]');
 
-    if (!content || !modal || !modalImg) return;
-
-    const openModal = (src, alt) => {
-        if (!src) return;
-        modalImg.src = src;
-        modalImg.alt = alt || 'Blog image preview';
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-        document.body.style.overflow = 'hidden';
-    };
-
-    const closeModal = () => {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-        modalImg.src = '';
-        document.body.style.overflow = '';
-    };
-
-    content.querySelectorAll('img').forEach((img) => {
-        img.style.cursor = 'zoom-in';
-        img.addEventListener('click', () => openModal(img.src, img.alt));
-    });
-
-    closeButtons.forEach((button) => {
-        button.addEventListener('click', closeModal);
-    });
-
-    document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && !modal.classList.contains('hidden')) {
-            closeModal();
+    // Reading progress & back-to-top
+    const updateScrollUi = () => {
+        const scrollTop = window.scrollY || document.documentElement.scrollTop;
+        if (progressBar && content) {
+            const rect = content.getBoundingClientRect();
+            const contentTop = rect.top + scrollTop;
+            const total = Math.max(1, content.offsetHeight - window.innerHeight * 0.5);
+            const pct = Math.min(100, Math.max(0, ((scrollTop - contentTop + 120) / total) * 100));
+            progressBar.style.width = pct + '%';
         }
+        if (backToTopBtn) {
+            if (scrollTop > 400) {
+                backToTopBtn.classList.remove('hidden');
+                backToTopBtn.classList.add('flex');
+            } else {
+                backToTopBtn.classList.add('hidden');
+                backToTopBtn.classList.remove('flex');
+            }
+        }
+    };
+    window.addEventListener('scroll', updateScrollUi, { passive: true });
+    updateScrollUi();
+
+    backToTopBtn?.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     });
+
+    // Active TOC section highlighting
+    const tocLinks = document.querySelectorAll('[data-toc-target]');
+    if (content && tocLinks.length && 'IntersectionObserver' in window) {
+        const headings = content.querySelectorAll('h2[id], h3[id]');
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                    const id = entry.target.getAttribute('id');
+                    tocLinks.forEach((link) => {
+                        link.classList.toggle('is-active', link.getAttribute('data-toc-target') === id);
+                    });
+                }
+            });
+        }, { rootMargin: '-96px 0px -70% 0px', threshold: 0 });
+        headings.forEach((h) => observer.observe(h));
+    }
+
+    // Image zoom modal
+    if (content && modal && modalImg) {
+        const openModal = (src, alt) => {
+            if (!src) return;
+            modalImg.src = src;
+            modalImg.alt = alt || 'Blog image preview';
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+        };
+        const closeModal = () => {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            modalImg.src = '';
+            document.body.style.overflow = '';
+        };
+        content.querySelectorAll('img').forEach((img) => {
+            img.style.cursor = 'zoom-in';
+            img.addEventListener('click', () => openModal(img.src, img.alt));
+        });
+        closeButtons.forEach((btn) => btn.addEventListener('click', closeModal));
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
+        });
+    }
 });
 </script>
 
@@ -585,5 +575,4 @@ document.addEventListener('DOMContentLoaded', function () {
 <script type="application/ld+json">
 {!! json_encode($blogBreadcrumbSchema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}
 </script>
-
 @endsection
