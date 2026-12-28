@@ -787,13 +787,30 @@ if (typeof Quill === 'undefined') {
         previewFrame.hidden = true;
         shell.appendChild(previewFrame);
 
+        const sanitizePreviewHtml = (rawHtml) => {
+            if (!rawHtml) return '';
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(String(rawHtml), 'text/html');
+            doc.querySelectorAll('script, noscript').forEach((el) => el.remove());
+            doc.querySelectorAll('*').forEach((el) => {
+                Array.from(el.attributes).forEach((attr) => {
+                    const name = attr.name.toLowerCase();
+                    const value = (attr.value || '').trim().toLowerCase();
+                    if (name.startsWith('on') || ((name === 'href' || name === 'src') && value.startsWith('javascript:'))) {
+                        el.removeAttribute(attr.name);
+                    }
+                });
+            });
+            return doc.body ? doc.body.innerHTML : '';
+        };
+
         const previewDocument = (html) => `<!doctype html><html><head><meta charset="utf-8">
             <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; img-src https: http: data:; media-src https:; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com; style-src 'unsafe-inline' https:;">
             <meta name="viewport" content="width=device-width, initial-scale=1"><style>
             *{box-sizing:border-box}body{margin:0;padding:1rem;color:#334155;font:16px/1.7 system-ui,sans-serif;overflow-x:auto}
             img,video,iframe{max-width:100%;height:auto}table{max-width:100%;border-collapse:collapse}th,td{border:1px solid #cbd5e1;padding:.65rem .8rem;text-align:left;vertical-align:top}
             th{background:#f1f5f9;color:#0f172a}.html-preview-content{max-width:100%;overflow-x:auto}
-            </style></head><body><main class="html-preview-content">${html}</main></body></html>`;
+            </style></head><body><main class="html-preview-content">${sanitizePreviewHtml(html)}</main></body></html>`;
 
         previewButton.addEventListener('click', () => {
             if (previewFrame.hidden) {
