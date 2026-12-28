@@ -268,7 +268,16 @@
     </section>
 
     <section class="or two">
-        <img src="{{ asset('images/hospital-pharmacy-ptr-ptc-price-list-sample.webp') }}" onerror="this.onerror=null;this.src='{{ $fallbackImg }}';" width="1200" height="675" loading="lazy" alt="Sample hospital pharmacy price list with manufacturer, brand, generic name, PTR and PTC columns">
+       <img
+  src="{{ asset('assets/images/hospital-pharmacy-price-list-ptr-ptc.webp') }}"
+  onerror="this.onerror=null;this.src='{{ $fallbackImg }}';"
+  alt="Hospital pharmacy price list showing medicine manufacturers, brands, generic names, PTR and PTC prices"
+  title="Hospital Pharmacy Medicine Price List – PTR and PTC"
+  width="1200"
+  height="675"
+  loading="lazy"
+  decoding="async"
+/>
         <div>
             <h2>Hospital pharmacies need a price list too</h2>
             <p>Is your pharmacy inside a hospital or nursing home? Then your website must also show a price list. For each item it needs the manufacturer, brand name, generic name, PTR and PTC.</p>
