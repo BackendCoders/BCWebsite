@@ -64,6 +64,9 @@ class BlogController extends Controller
             if (! Blog::authorsTableReady()) {
                 unset($data['author_id']);
             }
+            if (! Blog::contentUpdatedAtReady()) {
+                unset($data['content_updated_at']);
+            }
 
             Blog::create($data);
 
@@ -214,7 +217,7 @@ class BlogController extends Controller
                 || (string) ($blog->meta_description ?? '') !== (string) ($data['meta_description'] ?? '')
                 || (string) ($blog->image ?? '') !== (string) ($data['image'] ?? '');
 
-            if ($data['is_published'] && $blog->is_published && $blog->published_at !== null && $editorialChanged) {
+            if ($data['is_published'] && $blog->is_published && $blog->published_at !== null && $editorialChanged && Blog::contentUpdatedAtReady()) {
                 $data['content_updated_at'] = now();
             } else {
                 unset($data['content_updated_at']);

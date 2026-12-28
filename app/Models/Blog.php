@@ -60,6 +60,15 @@ class Blog extends Model
         }
     }
 
+    public static function contentUpdatedAtReady(): bool
+    {
+        try {
+            return Schema::hasTable('blogs') && Schema::hasColumn('blogs', 'content_updated_at');
+        } catch (\Throwable $exception) {
+            return false;
+        }
+    }
+
     public function getResolvedAuthorAttribute(): ?Author
     {
         if (empty($this->author_id) || ! static::authorsTableReady()) {
