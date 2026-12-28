@@ -473,7 +473,7 @@ class HomeController extends Controller
                 $page->meta_title = 'Medical Store Website in UP | Counter QR & Weekly Stock';
                 $page->meta_description = 'Get a medical store website in Uttar Pradesh with licence, pharmacist, weekly stock and counter QR code. From ₹4,999. See a free demo first.';
                 $page->canonical_url = 'https://backendcodersindia.com/medical-store-website-up';
-                $page->og_image = 'https://backendcodersindia.com/images/medical-store-website-qr-code-up.webp';
+                $page->og_image = 'https://backendcodersindia.com/assets/images/medical-store-qr-code-medicine-stock-check-kanpur.webp';
                 $page->is_index = 1;
 
                 return view('frontend.medical-store', compact('page'));

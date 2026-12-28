@@ -11,7 +11,7 @@
                 'serviceType' => 'Pharmacy website development',
                 'url' => 'https://backendcodersindia.com/medical-store-website-up',
                 'description' => 'Get a medical store website in Uttar Pradesh with licence, pharmacist, weekly stock and counter QR code. From ₹4,999. See a free demo first.',
-                'image' => 'https://backendcodersindia.com/images/medical-store-website-qr-code-up.webp',
+                'image' => 'https://backendcodersindia.com/assets/images/medical-store-qr-code-medicine-stock-check-kanpur.webp',
                 'areaServed' => [
                     '@type' => 'State',
                     'name' => 'Uttar Pradesh',
@@ -214,7 +214,15 @@
                 <a class="btn" href="#packages">See packages</a>
             </div>
         </div>
-        <img src="{{ asset('images/medical-store-website-qr-code-up.webp') }}" onerror="this.onerror=null;this.src='{{ $fallbackImg }}';" width="1200" height="900" fetchpriority="high" alt="Chemist at a medical store counter in Uttar Pradesh with a QR code standee and the store website open on a phone">
+       <img
+  src="{{ asset('assets/images/medical-store-qr-code-medicine-stock-check-kanpur.webp') }}"
+  onerror="this.onerror=null;this.src='{{ $fallbackImg }}';"
+  alt="Pharmacist demonstrating QR code-based medicine stock checking system at a medical store in Kanpur"
+  width="1200"
+  height="900"
+  fetchpriority="high"
+  decoding="async"
+/>
     </section>
 
     <section class="two">
