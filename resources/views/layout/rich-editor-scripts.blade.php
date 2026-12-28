@@ -785,18 +785,17 @@ if (typeof Quill === 'undefined') {
         previewFrame.title = 'Sanitized blog HTML preview';
         previewFrame.setAttribute('sandbox', '');
         previewFrame.hidden = true;
-        shell.appendChild(previewFrame);
 
         const sanitizePreviewHtml = (rawHtml) => {
             if (!rawHtml) return '';
             const parser = new DOMParser();
             const doc = parser.parseFromString(String(rawHtml), 'text/html');
-            doc.querySelectorAll('script, noscript').forEach((el) => el.remove());
+            doc.querySelectorAll('script, noscript, object, embed').forEach((el) => el.remove());
             doc.querySelectorAll('*').forEach((el) => {
                 Array.from(el.attributes).forEach((attr) => {
                     const name = attr.name.toLowerCase();
                     const value = (attr.value || '').trim().toLowerCase();
-                    if (name.startsWith('on') || ((name === 'href' || name === 'src') && value.startsWith('javascript:'))) {
+                    if (name.startsWith('on') || name === 'srcdoc' || ((name === 'href' || name === 'src') && value.startsWith('javascript:'))) {
                         el.removeAttribute(attr.name);
                     }
                 });
@@ -814,12 +813,17 @@ if (typeof Quill === 'undefined') {
 
         previewButton.addEventListener('click', () => {
             if (previewFrame.hidden) {
+                if (!previewFrame.parentNode) {
+                    shell.appendChild(previewFrame);
+                }
                 previewFrame.srcdoc = previewDocument(textarea.value);
                 previewFrame.hidden = false;
                 textarea.classList.add('previewing');
                 previewButton.textContent = 'Edit HTML';
             } else {
                 previewFrame.hidden = true;
+                previewFrame.removeAttribute('srcdoc');
+                previewFrame.remove();
                 textarea.classList.remove('previewing');
                 textarea.focus();
                 previewButton.textContent = 'Preview HTML';
